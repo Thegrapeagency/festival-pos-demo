@@ -4,8 +4,8 @@
  *   Knop:    <button data-entree-button="SLUG">Tickets</button>
  *            <script async src="https://.../embed.js"></script>
  *
- * Optioneel data-code="KORTINGSCODE". utm_*-parameters, ?code= en ?via= (trackinglink)
- * van je pagina gaan vanzelf mee. Voeg je later elementen toe, roep dan window.Entree.scan() aan.
+ * Optioneel data-code="KORTINGSCODE". utm_*-parameters, ?code=, ?via= (trackinglink) en
+ * ?u= (persoonlijke uitnodiging) van je pagina gaan vanzelf mee. Voeg je later elementen toe, roep dan window.Entree.scan() aan.
  */
 (function () {
   'use strict';
@@ -31,7 +31,7 @@
   var BASE = findBase();
 
   function pageParams() {
-    var out = [], code = '', via = '';
+    var out = [], code = '', via = '', u = '';
     var q = (window.location.search || '').replace(/^\?/, '').split('&');
     for (var i = 0; i < q.length; i++) {
       var p = q[i].split('=');
@@ -40,8 +40,9 @@
       if (/^utm_[a-z_]{1,20}$/.test(key)) out.push(key + '=' + val);
       if (key === 'code') { try { code = decodeURIComponent(val.replace(/\+/g, ' ')); } catch (e) { code = ''; } }
       if (key === 'via') { try { via = decodeURIComponent(val.replace(/\+/g, ' ')); } catch (e) { via = ''; } }
+      if (key === 'u') { try { u = decodeURIComponent(val.replace(/\+/g, ' ')); } catch (e) { u = ''; } }
     }
-    return { utm: out, code: code, via: via };
+    return { utm: out, code: code, via: via, u: /^[A-Za-z0-9_-]{8,120}$/.test(u) ? u : '' };
   }
   function parentUrl() {
     var href = String(window.location.href).replace(/#.*$/, '');
@@ -54,6 +55,7 @@
     code = code || pp.code;
     if (code) url += '&code=' + encodeURIComponent(String(code).slice(0, 40));
     if (pp.via) url += '&via=' + encodeURIComponent(String(pp.via).slice(0, 40));
+    if (pp.u) url += '&u=' + encodeURIComponent(pp.u);
     if (pp.utm.length) url += '&' + pp.utm.join('&');
     return url;
   }

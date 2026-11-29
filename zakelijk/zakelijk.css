@@ -1,0 +1,143 @@
+/* Pagina voor zakelijke events. Kader, knoppen, vakken en secties komen uit
+   ../start/start.css; kleuren en typografie uit ../t/platform.css.
+   Hier staat alleen wat deze pagina extra heeft: het beeld in de hero,
+   de badgeformaten, de deelnemerslijst, de bundels, de rekenhulp en de vragen. */
+
+.hero-cta .link-arrow { white-space:nowrap; }
+
+/* ---------- beeld in de hero: badge, telefoon en een stukje deelnemerslijst ----------
+   Alles binnen .show-in is in em gemaakt en schaalt met de breedte van het vak. */
+.show { container-type:inline-size; }
+.show-in { position:relative; height:34.2em; font-size:14px; font-size:2.9cqw; line-height:1.3; color:#14323A; }
+
+.badge { position:absolute; left:.4em; top:2.2em; width:15.4em; height:21.7em; background:#FFFDF8; display:flex; flex-direction:column; transform:rotate(-3deg); box-shadow:0 1.4em 2.6em -1em rgba(0,0,0,.6); }
+.badge-slot { width:3.4em; height:.7em; margin:.9em auto .8em; border-radius:.35em; background:#0B2E35; flex:none; }
+.badge-type { background:#EFA36F; color:#07242A; padding:.5em 1.2em; font-family:var(--font-display); font-weight:700; font-size:1.25em; letter-spacing:.16em; text-transform:uppercase; }
+.badge-body { padding:1.3em 1.2em 0; flex:1; }
+.badge-name { font-family:var(--font-display); font-weight:700; font-size:2.7em; line-height:.98; text-transform:uppercase; color:#0B2E35; }
+.badge-org { margin-top:.7em; font-weight:600; font-size:1.12em; }
+.badge-role { font-size:1.02em; color:#496166; }
+.badge-foot { display:flex; align-items:flex-end; justify-content:space-between; gap:1em; padding:0 1.2em 1.2em; }
+.badge-event { font-size:.82em; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#5F7478; }
+.qr { width:5.2em; height:5.2em; flex:none; color:#07242A; display:block; }
+
+.phone { position:absolute; right:0; top:0; width:17.2em; padding:.55em; background:#041B20; border:1px solid rgba(250,245,236,.34); border-radius:2.2em; box-shadow:0 1.6em 3em -1.2em rgba(0,0,0,.7); }
+.phone-screen { background:#FAF5EC; border-radius:1.7em; overflow:hidden; }
+.phone-top { display:flex; justify-content:space-between; align-items:baseline; gap:.6em; padding:1.3em 1.2em .8em; font-size:.82em; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#5F7478; }
+.phone-top b { color:#0B2E35; }
+.count { margin:0 .9em; padding:1em 1.1em 1.1em; background:#0B2E35; color:#FAF5EC; }
+.count-n { font-family:var(--font-display); font-weight:700; font-size:3.6em; line-height:.9; color:#EFA36F; }
+.count-n small { display:block; margin-top:.7em; font-family:var(--font-body); font-weight:500; font-size:.3em; line-height:1; letter-spacing:.06em; color:rgba(250,245,236,.82); }
+.count-bar { height:.4em; margin-top:.9em; background:rgba(250,245,236,.2); }
+.count-bar i { display:block; width:53%; height:100%; background:#EFA36F; }
+.find { margin:.9em .9em 0; padding:.6em .8em; border:1px solid #D2C4A6; background:#FFFDF8; color:#5F7478; font-size:.95em; }
+.rows { list-style:none; margin:.5em .9em 0; padding:0; }
+.rows li { display:flex; align-items:center; gap:.7em; padding:.62em 0; border-bottom:1px solid #E7DDC9; }
+.rows .dot { width:.55em; height:2.1em; flex:none; }
+.rows div { flex:1; min-width:0; }
+.rows b { display:block; font-weight:600; font-size:.98em; color:#14323A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rows span { display:block; font-size:.82em; color:#5F7478; }
+.rows em { font-style:normal; font-size:.74em; font-weight:600; letter-spacing:.08em; text-transform:uppercase; padding:.42em .6em; flex:none; }
+.rows .in { background:#DFF0E6; color:#1E6B4A; }
+.rows .go { background:#0B2E35; color:#FAF5EC; }
+.t-spreker { background:#EFA36F; } .t-deelnemer { background:#1F5F68; } .t-pers { background:#6B3F7A; }
+.door { margin:.9em .9em 1.3em; padding:.7em; border:1px solid #0B2E35; text-align:center; font-size:.82em; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#0B2E35; }
+
+.peer { position:absolute; left:2.6em; bottom:0; width:16.4em; padding:.9em 1.1em 1.1em; background:#07242A; border:1px solid rgba(250,245,236,.34); color:#FAF5EC; box-shadow:0 1.4em 2.6em -1em rgba(0,0,0,.7); }
+.peer-head { font-size:.76em; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:#EFA36F; margin-bottom:.7em; }
+.peer b { display:block; font-weight:600; font-size:1.05em; }
+.peer span { display:block; font-size:.9em; color:rgba(250,245,236,.72); }
+.peer i { display:inline-block; margin-top:.8em; padding:.45em .8em; background:#EFA36F; color:#07242A; font-style:normal; font-weight:600; font-size:.78em; letter-spacing:.08em; text-transform:uppercase; }
+
+/* ---------- de route in zes stappen ---------- */
+.route { counter-reset:none; }
+.route > :nth-child(n+4) { border-top:1px solid var(--rule); }
+.route > :nth-child(4) { border-left:0; }
+
+/* ---------- badgeformaten ---------- */
+.formats .shape { display:flex; align-items:flex-end; height:150px; margin-bottom:28px; }
+.mini { background:var(--raise); border:1px solid var(--line-strong); box-shadow:var(--shadow); display:flex; flex-direction:column; overflow:hidden; }
+.mini::before { content:''; flex:none; height:14%; min-height:9px; background:var(--apricot); }
+.mini i { display:block; height:6px; margin:10px 10px 0; background:var(--edge-ink); width:62%; }
+.mini i + i { height:3px; margin-top:7px; background:var(--edge-soft); width:44%; }
+.mini-a6 { width:104px; height:146px; }
+.mini-card { width:140px; height:89px; }
+.mini-label { width:176px; height:58px; }
+.mini-label::before { height:100%; width:9px; min-height:0; position:absolute; }
+.mini-label { position:relative; padding-left:9px; }
+.formats .size { font-size:14px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--apricot-ink); margin-bottom:10px; }
+
+/* ---------- deelnemerslijst ---------- */
+.people { border:1px solid var(--line-strong); background:var(--raise); box-shadow:var(--shadow); font-size:16px; line-height:1.4; }
+.people-head { display:flex; justify-content:space-between; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); font-size:12.5px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--ink3); }
+.people-find { margin:16px 20px 4px; padding:10px 14px; border:1px solid var(--line-strong); color:var(--ink3); background:var(--paper); }
+.people ul { list-style:none; margin:0; padding:0 20px; }
+.people li { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); }
+.people li > span:first-child { width:7px; height:38px; flex:none; }
+.people .t-deelnemer { background:var(--edge-accent); }
+.people li div { flex:1; min-width:0; }
+.people li b { display:block; color:var(--ink); font-weight:600; }
+.people li small { display:block; font-size:14.5px; color:var(--ink3); }
+.people li em { font-style:normal; flex:none; font-size:12.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; padding:7px 10px; border:1px solid var(--edge-ink); color:var(--head); }
+.people li.is-open em { background:var(--apricot); border-color:var(--apricot); color:var(--petrol-950); }
+.compose { margin:18px 20px 20px; padding:14px 16px; background:var(--sand); }
+.compose b { display:block; font-size:12.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink3); margin-bottom:8px; }
+.compose p { color:var(--ink); }
+.compose small { display:block; margin-top:10px; font-size:14px; color:var(--ink3); }
+
+/* ---------- prijs: bundels en rekenhulp ---------- */
+.packs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; margin:0 calc(var(--pad) * -1); padding:1px 0; background:var(--rule); list-style:none; }
+.packs li { background:var(--petrol-900); padding:32px var(--pad) 36px; min-width:0; }
+.packs li.is-used { background:var(--petrol-800); box-shadow:inset 0 3px 0 var(--apricot); }
+.pack-n { font-size:14px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:rgba(250,245,236,.72); }
+.pack-p { font-family:var(--font-display); font-weight:700; font-size:clamp(38px, 4vw, 54px); line-height:1; color:var(--on-dark); margin:12px 0 8px; white-space:nowrap; }
+.pack-u { font-size:16px; color:rgba(250,245,236,.72); }
+.pack-x { display:block; min-height:1.5em; margin-top:12px; font-size:14px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--apricot); }
+
+.calc { border-top:0; }
+.calc label { display:block; font-size:14px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--apricot); margin-bottom:16px; }
+.calc input[type=number] { width:100%; max-width:260px; font-family:var(--font-display); font-weight:700; font-size:54px; line-height:1; padding:10px 16px 12px; color:var(--on-dark); background:rgba(250,245,236,.06); border:1px solid rgba(250,245,236,.34); border-radius:0; -moz-appearance:textfield; appearance:textfield; }
+.calc input[type=number]::-webkit-outer-spin-button, .calc input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.calc input[type=number]:focus { outline:none; border-color:var(--apricot); }
+.calc input[type=range] { display:block; width:100%; margin:28px 0 8px; accent-color:var(--apricot); height:28px; }
+.calc-scale { display:flex; justify-content:space-between; font-size:14px; color:rgba(250,245,236,.6); }
+.calc-total { font-family:var(--font-display); font-weight:700; font-size:clamp(60px, 7vw, 92px); line-height:.9; color:var(--apricot); }
+.calc-total small { display:block; margin-top:14px; font-family:var(--font-body); font-weight:500; font-size:15px; line-height:1.4; letter-spacing:.08em; text-transform:uppercase; color:var(--on-dark); }
+.calc-lines { list-style:none; margin:28px 0 0; padding:0; border-top:1px solid var(--rule); }
+.calc-lines li { display:flex; justify-content:space-between; gap:20px; padding:11px 0; border-bottom:1px solid var(--rule); }
+.calc-lines li span:last-child { color:var(--on-dark); font-weight:500; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.calc-note { margin-top:20px; font-size:16px; color:rgba(250,245,236,.72); }
+.price-foot { border-top:1px solid var(--rule); margin:0 calc(var(--pad) * -1); padding:32px var(--pad) 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 72px; font-size:17px; }
+
+/* ---------- vragen ---------- */
+.faq { margin:0 calc(var(--pad) * -1); border-top:1px solid var(--rule); }
+.faq details { border-bottom:1px solid var(--rule); }
+.faq details:last-child { border-bottom:0; }
+.faq summary { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:26px var(--pad); cursor:pointer; list-style:none; font-family:var(--font-display); font-weight:700; font-size:26px; line-height:1.15; letter-spacing:.02em; text-transform:uppercase; color:var(--head); }
+.faq summary::-webkit-details-marker { display:none; }
+.faq summary::after { content:'+'; flex:none; width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--rule); font-family:var(--font-body); font-weight:400; font-size:24px; line-height:1; color:var(--apricot-ink); }
+.faq details[open] summary::after { content:'\2212'; background:var(--apricot); border-color:var(--apricot); color:var(--petrol-950); }
+.faq summary:hover { background:var(--sand); }
+.faq summary:focus-visible { outline-offset:-3px; }
+.faq details p { padding:0 var(--pad) 30px; max-width:calc(70ch + var(--pad) * 2); }
+
+.cta .btn { white-space:normal; text-align:center; }
+
+@media (max-width:960px) {
+  .show { max-width:560px; }
+  .route > :nth-child(n+4) { border-left:0; }
+  .packs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .price-foot { grid-template-columns:1fr; }
+  .formats .shape { height:auto; min-height:60px; }
+}
+@media (max-width:680px) {
+  .hero-cta .link-arrow { flex:none; }
+  .packs li { padding:24px var(--pad) 26px; }
+  .pack-p { font-size:34px; }
+  .faq summary { font-size:22px; padding-top:20px; padding-bottom:20px; gap:16px; }
+  .calc input[type=number] { font-size:44px; }
+  .people { font-size:15px; }
+  .people-head, .people ul { padding-left:14px; padding-right:14px; }
+  .people-find, .compose { margin-left:14px; margin-right:14px; }
+  .people li { gap:10px; }
+}

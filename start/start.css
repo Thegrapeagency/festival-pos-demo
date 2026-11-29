@@ -147,3 +147,32 @@ main .wrap::after, .foot .wrap::after { right:-4px; }
 @media (max-width:400px) { .top-cta .btn-quiet { display:none; } }
 @media (max-width:680px) { .chat-form { flex-direction:column; } }
 @media (prefers-reduced-motion:reduce) { .msg { opacity:1; transform:none; animation:none; } .chat-head i { animation:none; } html { scroll-behavior:auto; } *, *::before, *::after { transition-duration:.01ms !important; } }
+
+/* ---------- keuze tussen de twee producten, bovenaan de hero ---------- */
+.switch { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0 calc(var(--pad) * -1); }
+.switch a { display:block; padding:18px var(--pad) 20px; border-top:3px solid transparent; color:rgba(250,245,236,.72); text-decoration:none; min-width:0; }
+.switch a + a { border-left:1px solid var(--rule); }
+.switch b { display:block; font-family:var(--font-display); font-weight:700; font-size:23px; line-height:1.1; letter-spacing:.04em; text-transform:uppercase; }
+.switch span { display:block; margin-top:4px; font-size:15px; line-height:1.35; }
+.switch a:hover { color:#fff; background:rgba(250,245,236,.05); }
+.switch a[aria-current] { border-top-color:var(--apricot); color:var(--on-dark); background:rgba(250,245,236,.06); }
+.switch a:not([aria-current]) b::after { content:'\2192'; margin-left:10px; color:var(--apricot); }
+
+/* ---------- blok over zakelijke events op de ticketpagina ---------- */
+.duo { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:72px; align-items:start; padding-bottom:104px; }
+.duo h2 + p { margin-top:24px; max-width:46ch; }
+.ticks { list-style:none; margin:0; padding:0; border-top:1px solid var(--rule); }
+.ticks li { display:flex; gap:16px; align-items:baseline; padding:15px 0; border-bottom:1px solid var(--rule); }
+.ticks li::before { content:''; width:7px; height:7px; background:var(--apricot-600); flex:none; transform:translateY(-2px); }
+.from { margin-top:32px; font-size:17px; }
+.from b { display:block; font-family:var(--font-display); font-weight:700; font-size:40px; line-height:1.05; letter-spacing:.01em; text-transform:uppercase; color:var(--head); margin-bottom:8px; }
+.duo .btn { margin-top:32px; }
+.btn-line { border-color:var(--edge-ink); color:var(--head); }
+.btn-line:hover { background:var(--edge-ink); color:var(--paper); }
+@media (max-width:960px) { .duo { grid-template-columns:1fr; gap:44px; padding-bottom:80px; } }
+@media (max-width:680px) {
+  .switch a { padding:14px var(--pad) 15px; }
+  .switch b { font-size:19px; }
+  .switch span { display:none; }
+  .duo .btn { white-space:normal; text-align:center; width:100%; }
+}

@@ -14,11 +14,16 @@
   if (code) code.textContent = '<div data-entree-shop="jouw-event"></div>\n<script async src="' + base + '/embed.js"></' + 'script>';
 
   // Wat de bezoeker hier typt, gaat mee naar het dashboard: na het aanmelden staat het klaar voor de assistent.
+  // Wie hier een account maakt, komt voor tickets. Een eerdere keuze voor een zakelijk event (zie /zakelijk/) vervalt dan.
+  var tickets = function () { try { localStorage.removeItem('actigate_start_kind'); } catch (e) { /* geen opslag */ } };
+  Array.prototype.forEach.call(document.querySelectorAll('a[href$="#/signup"]'), function (a) { a.addEventListener('click', tickets); });
+
   var form = document.getElementById('start-form'), input = document.getElementById('start-input');
   if (form && input) {
     var go = function () {
       var v = input.value.trim().slice(0, 800);
       try { if (v) localStorage.setItem('actigate_start_prompt', v); else localStorage.removeItem('actigate_start_prompt'); } catch (e) { /* geen opslag */ }
+      tickets();
       location.href = '../dashboard/#/signup';
     };
     form.addEventListener('submit', function (e) { e.preventDefault(); go(); });

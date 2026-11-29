@@ -41,6 +41,19 @@
       <div class="r-test" id="r-test" hidden>Testbestelling</div>
     </section>
 
+    <!-- Alleen bij een zakelijk event (registratie): badge printen, zoeken op naam en aanmelden aan de deur. -->
+    <div class="badgebar" id="badgebar" hidden>
+      <div class="badgebar-who"><strong id="bb-name"></strong><span id="bb-sub"></span></div>
+      <button type="button" class="btn" id="bb-print">Print badge</button>
+    </div>
+    <div class="msg err" id="print-msg" role="alert"></div>
+    <div class="seg scan-tabs" id="tabs" hidden>
+      <button type="button" id="tab-scan" data-tab="scan">Scannen</button>
+      <button type="button" id="tab-search" data-tab="search">Zoek op naam</button>
+      <button type="button" id="tab-new" data-tab="new">Nieuwe gast</button>
+    </div>
+
+    <div id="panel-scan" style="display:contents">
     <section class="camwrap" aria-label="Camera">
       <div id="reader"></div>
       <div class="camstart" id="camstart">
@@ -55,6 +68,45 @@
       <input class="input" id="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Of typ de code" enterkeyhint="go" />
       <button type="submit" class="btn" id="check">Controleer</button>
     </form>
+    </div>
+
+    <section class="scan-panel" id="panel-search" hidden>
+      <label class="sr-only" for="sq">Zoek een gast op naam of bedrijf</label>
+      <input class="input" id="sq" type="search" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Zoek op naam of bedrijf" enterkeyhint="search" />
+      <p class="scan-hint" id="s-hint" role="status" aria-live="polite">Typ minstens 2 letters. Tik op een gast om in te checken.</p>
+      <div class="s-results" id="s-results"></div>
+    </section>
+
+    <section class="scan-panel" id="panel-new" hidden>
+      <form id="new-form" novalidate>
+        <p class="scan-hint">Voor wie aan de deur komt zonder aanmelding. De gast is meteen ingecheckt.</p>
+        <div class="field">
+          <label for="n-name">Naam<span class="req" aria-hidden="true">*</span></label>
+          <input class="input" id="n-name" type="text" maxlength="120" autocomplete="off" required aria-describedby="n-name-err" />
+          <div class="fielderr" id="n-name-err"></div>
+        </div>
+        <div class="field">
+          <label for="n-company">Bedrijf <span class="opt">(optioneel)</span></label>
+          <input class="input" id="n-company" type="text" maxlength="120" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="n-job">Functie <span class="opt">(optioneel)</span></label>
+          <input class="input" id="n-job" type="text" maxlength="120" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="n-email">E-mailadres <span class="opt">(optioneel)</span></label>
+          <input class="input" id="n-email" type="email" inputmode="email" maxlength="254" autocomplete="off" autocapitalize="none" aria-describedby="n-email-err" />
+          <div class="fielderr" id="n-email-err"></div>
+        </div>
+        <button type="submit" class="btn block" id="n-submit" style="margin-top:16px">Aanmelden en inchecken</button>
+        <div class="msg err" id="n-msg" role="alert"></div>
+      </form>
+    </section>
+
+    <div class="autoprint" id="autoprint-wrap" hidden>
+      <label class="check"><input type="checkbox" id="autoprint" aria-describedby="autoprint-hint" /><span>Badge automatisch printen na inchecken</span></label>
+      <p class="scan-hint" id="autoprint-hint">Dit apparaat onthoudt je keuze. Je browser toont bij elke badge het printvenster.</p>
+    </div>
   </div>
 </main>
 

@@ -2,7 +2,8 @@
 import { rpc, sessionEmail } from './api.js';
 import { h, icon, toast, guard, field, setError, badge, notice, empty, openModal, euro, num, fmtDate, fromLocalInput, BRAND } from './ui.js';
 import { paymentsSection } from './payouts.js';
-import { S, loadState } from './store.js';
+import { S, loadState, kindOf, creditBalance, startKind, setStartKind, payReady } from './store.js';
+import { kindPicker, makeRegistration } from './reg.js';
 import { doLogout } from './app.js';
 import { assistantAsk, assistantState } from './assistant.js';
 
@@ -23,20 +24,32 @@ export function newEventModal() {
   const start = h('input', { type: 'datetime-local' });
   const loc = h('input', { type: 'text', maxlength: '160' });
   const save = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Event maken');
+  const kind = kindPicker(startKind());
   const form = h('form', { novalidate: true, onsubmit: async (e) => {
     e.preventDefault();
     const n = name.value.trim();
     if (!n) return setError(name, 'Geef je event een naam.');
     setError(name, '');
-    const r = await guard(save, () => rpc('entree_event_save', { name: n, starts_at: fromLocalInput(start.value), location: loc.value.trim() }));
+    const reg = !!kind && kind.value === 'registratie';
+    let regFailed = false;
+    const r = await guard(save, async () => {
+      const made = await rpc('entree_event_save', { name: n, starts_at: fromLocalInput(start.value), location: loc.value.trim() });
+      // Het event bestaat nu. Lukt het omzetten niet, dan blijft het een ticket-event en kun je het later bij Gegevens omzetten.
+      if (reg) { try { await makeRegistration(made.id); } catch (ex) { if (ex && ex.code === 'session') throw ex; regFailed = true; } }
+      if (reg) await loadState().catch(() => {});
+      return made;
+    });
     if (!r) return;
+    setStartKind('tickets');
     m.close();
-    toast('Event gemaakt.');
-    loadState().catch(() => {});
+    if (regFailed) toast('Het event is gemaakt, maar omzetten naar gasten registreren lukte niet. Probeer het opnieuw bij Gegevens.', 'err');
+    else toast(reg ? 'Event gemaakt. Zet nu je gasten op de lijst.' : 'Event gemaakt.');
+    if (!reg) loadState().catch(() => {});
     location.hash = `#/event/${r.id}/overzicht`;
   } },
+    kind,
     field('Naam van je event', name), field('Wanneer begint het', start, { optional: true }), field('Waar is het', loc, { optional: true }),
-    h('p', { class: 'hint' }, 'De link van je shop maken we van de naam. Die link verandert daarna niet meer.'));
+    h('p', { class: 'hint' }, kind ? 'De link van je shop of aanmeldpagina maken we van de naam. Die link verandert daarna niet meer.' : 'De link van je shop maken we van de naam. Die link verandert daarna niet meer.'));
   save.setAttribute('form', form.id = 'new-event-form');
   const m = openModal({ title: 'Nieuw event', body: form, footer: [h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, 'Annuleren'), save] });
 }
@@ -49,11 +62,16 @@ function eventCard(e) {
     thumb,
     h('div', { class: 'ev-body' },
       h('div', { class: 'ev-top' }, h('h3', null, e.name), statusBadge(e)),
+      kindOf(e.id) === 'registratie' ? h('p', { class: 'ev-meta ev-kind' }, icon('idcard', 15), 'Gasten registreren') : null,
       h('p', { class: 'ev-meta' }, icon('calendar', 15), e.starts_at ? fmtDate(e.starts_at) : 'Nog geen datum'),
       e.location ? h('p', { class: 'ev-meta' }, icon('pin', 15), e.location) : null,
-      h('dl', { class: 'ev-stats' },
-        h('div', null, h('dt', null, 'Tickets verkocht'), h('dd', null, num(e.tickets))),
-        h('div', null, h('dt', null, 'Omzet'), h('dd', null, euro(e.revenue_cents))))));
+      kindOf(e.id) === 'registratie'
+        ? h('dl', { class: 'ev-stats' },
+          h('div', null, h('dt', null, 'Aanmeldingen'), h('dd', null, num(e.tickets))),
+          h('div', null, h('dt', null, 'Tegoed over'), h('dd', null, creditBalance() == null ? '?' : num(creditBalance()))))
+        : h('dl', { class: 'ev-stats' },
+          h('div', null, h('dt', null, 'Tickets verkocht'), h('dd', null, num(e.tickets))),
+          h('div', null, h('dt', null, 'Omzet'), h('dd', null, euro(e.revenue_cents))))));
 }
 
 // De vraagbalk: typ wat je wilt regelen, de assistent voert het uit in het paneel rechts.
@@ -81,7 +99,8 @@ export function viewHome() {
       ? askBar(['Maak een kortingscode VROEG10 voor 10% korting', 'Laat de early birds twee weken langer lopen', 'Voeg een duoticket toe van € 45'])
       : askBar(['Zomerfeest op 26 juni in het Stadspark, tickets € 25', 'Benefietdiner op 14 maart, 80 plekken van € 65', 'Gratis open dag op 5 september, maximaal 300 bezoekers'],
         { title: 'Vertel wat je organiseert', placeholder: 'Bijvoorbeeld: feest op 26 juni, tickets € 25' }),
-    payBanner(s.payments.mode, true),
+    // Wie alleen zakelijke events zonder betaald type heeft, hoeft geen betaalwijze te kiezen.
+    active.length && active.every((e) => kindOf(e.id) === 'registratie') && !payReady(s.payments.mode) ? null : payBanner(s.payments.mode, true),
     active.length
       ? h('div', { class: 'ev-grid' }, active.map(eventCard))
       : h('div', { class: 'card' }, empty('ticket', 'Nog geen events', 'Maak je eerste event aan. Daarna voeg je tickets toe en zet je de shop op je site.',

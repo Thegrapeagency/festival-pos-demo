@@ -1,4 +1,5 @@
 // Ticketshop: t/?e=<slug>[&preview=<token>][&embed=1][&code=<kortingscode>][&via=<trackinglink>][&parent=<adres>]
+// Bij een zakelijk event (kind = 'registratie') is dit de aanmeldpagina; [&u=<uitnodigingstoken>] vult de gegevens vooraf in.
 (function () {
   'use strict';
   var T = window.EntreeT, el = T.el;
@@ -29,6 +30,13 @@
   var rows = {};            // DOM per tickettype
   var pixelOn = false;
   var codeError = '';       // melding bij het kortingscode-veld
+  // Zakelijk event: gasten melden zich aan in plaats van tickets te kopen.
+  var REG = false;
+  var uToken = (function () { var v = (params.get('u') || '').trim(); return /^[A-Za-z0-9_-]{8,120}$/.test(v) ? v : ''; })();
+  var inviteState = '';     // '', 'invited', 'declined' of 'registered'
+  var reopen = false;       // afgemeld via de uitnodiging, maar wil zich toch aanmelden
+  var prefilled = false;
+  var askDecline = params.get('afmelden') === '1'; // link 'Ik kan er niet bij zijn' uit de uitnodigingsmail: eerst bevestigen
 
   var DICT = {
     nl: {
@@ -58,7 +66,40 @@
       notFoundTitle: 'Deze ticketshop bestaat niet (meer)', notFoundText: 'Controleer de link of vraag de organisator om de juiste.',
       errorTitle: 'De shop laden lukte niet', errorText: 'Controleer je internetverbinding en probeer het opnieuw.', retry: 'Opnieuw proberen',
       ticketsCount: '{n} tickets', ticketCount: '1 ticket', continuePay: 'Ga verder naar betalen',
-      foot: 'Tickets van {org}', powered: 'Ticketverkoop via {brand}', titleSuffix: 'tickets'
+      foot: 'Tickets van {org}', powered: 'Ticketverkoop via {brand}', titleSuffix: 'tickets',
+      // registratie: eigen woorden (reg_<sleutel> vervangt <sleutel> bij een zakelijk event)
+      reg_tickets: 'Kies hoe je deelneemt', reg_yourOrder: 'Aanmelden', reg_emailHint: 'Hier sturen we je bevestiging naartoe.',
+      reg_toCheckout: 'Aanmelden', reg_soldOut: 'Vol', reg_comingSoon: 'Aanmelden kan binnenkort', reg_saleStarts: 'Aanmelden kan vanaf {when}',
+      reg_ended: 'Aanmelden gesloten', reg_left: 'Nog {n} plekken', reg_noTypes: 'Aanmelden kan op dit moment niet.',
+      reg_emptyCart: 'Kies eerst hoe je deelneemt.', reg_codeNoEffect: 'Deze code geldt niet voor je keuze.',
+      reg_errTerms: 'Ga akkoord met de voorwaarden om je aan te melden.', reg_errGeneric: 'Aanmelden lukte niet. Probeer het opnieuw.',
+      reg_order: 'Aanmelden', reg_orderPay: 'Aanmelden en betalen', reg_orderTest: 'Testaanmelding plaatsen',
+      reg_payNote: 'Je betaalt veilig via Mollie. Daarna staat je aanmelding klaar en krijg je een bevestiging per mail.',
+      reg_freeNote: 'Je krijgt direct een bevestiging per mail, met je QR-code voor de ingang.',
+      reg_payNone: 'Online betalen is voor dit event nog niet ingesteld. Voor deze keuze kun je je daarom nog niet aanmelden.',
+      reg_previewBanner: 'Voorbeeld: aanmeldingen zijn testaanmeldingen en tellen niet mee.',
+      reg_offlineTitle: 'Aanmelden kan nog niet', reg_errorTitle: 'De pagina laden lukte niet', reg_continuePay: 'Ga verder',
+      reg_foot: 'Een event van {org}', reg_powered: 'Aanmelden via {brand}', reg_titleSuffix: 'aanmelden',
+      company: 'Bedrijf', jobTitle: 'Functie', linkedin: 'LinkedIn-adres', optional: '(optioneel)',
+      networkOpt: 'Zet mij op de deelnemerslijst, zodat andere gasten mij kunnen vinden',
+      networkHint: 'Andere gasten zien je naam, bedrijf en functie. Je e-mailadres is nooit zichtbaar.',
+      errCompany: 'Vul je bedrijf in.', errJob: 'Vul je functie in.', errType: 'Kies hoe je deelneemt.',
+      errLinkedin: 'Vul het adres van je LinkedIn-profiel in, bijvoorbeeld linkedin.com/in/jouwnaam.',
+      invitedTitle: 'Je bent uitgenodigd', invitedText: 'Je gegevens staan al klaar. Kijk ze na en meld je aan.',
+      invitedHi: 'Dag {name}, {org} nodigt je uit. Je gegevens staan al klaar. Kijk ze na en meld je aan.',
+      declineAskTitle: 'Je kunt er niet bij zijn', declineAskText: 'Bevestig je afmelding, dan weet {org} dat je niet komt.', declineConfirm: 'Bevestig afmelding',
+      decline: 'Ik kan er niet bij zijn', declineFail: 'Afmelden lukte niet. Probeer het opnieuw.',
+      declinedTitle: 'Je hebt je afgemeld', declinedText: 'We hebben doorgegeven dat je er niet bij bent. Kun je toch komen, dan kun je je alsnog aanmelden.',
+      declinedClosed: 'We hebben doorgegeven dat je er niet bij bent.', registerAnyway: 'Toch aanmelden',
+      registeredTitle: 'Je bent al aangemeld', registeredText: 'De link naar je aanmelding, met je QR-code voor de ingang, staat in je bevestigingsmail.',
+      viewReg: 'Bekijk je aanmelding',
+      closedCreditsTitle: 'Aanmelden is tijdelijk gesloten', closedCreditsText: 'Neem contact op met {org} als je erbij wilt zijn.',
+      closedDeadlineTitle: 'De aanmeldtermijn is voorbij', closedDeadlineText: 'Aanmelden kon tot {when}.', closedDeadlinePlain: 'Je kunt je voor dit event niet meer aanmelden.',
+      deadline: 'Aanmelden kan tot {when}', theOrganizer: 'de organisator',
+      e_missing_company: 'Vul je bedrijf in.', e_missing_job_title: 'Vul je functie in.',
+      e_already_registered: 'Dit e-mailadres is al aangemeld. De link naar je aanmelding staat in je bevestigingsmail.',
+      e_no_credits: 'Aanmelden is tijdelijk gesloten. Neem contact op met de organisator.',
+      e_reg_closed: 'Aanmelden is gesloten.', e_one_per_registration: 'Je kunt per aanmelding één persoon aanmelden.'
     },
     en: {
       loading: 'Loading shop', tickets: 'Tickets', yourOrder: 'Your order', codeLabel: 'Discount code', apply: 'Apply',
@@ -87,11 +128,44 @@
       notFoundTitle: 'This ticket shop does not exist (anymore)', notFoundText: 'Check the link or ask the organiser for the right one.',
       errorTitle: 'The shop could not be loaded', errorText: 'Check your internet connection and try again.', retry: 'Try again',
       ticketsCount: '{n} tickets', ticketCount: '1 ticket', continuePay: 'Continue to payment',
-      foot: 'Tickets by {org}', powered: 'Ticketing by {brand}', titleSuffix: 'tickets'
+      foot: 'Tickets by {org}', powered: 'Ticketing by {brand}', titleSuffix: 'tickets',
+      reg_tickets: 'Choose how you attend', reg_yourOrder: 'Register', reg_emailHint: 'We will send your confirmation here.',
+      reg_toCheckout: 'Register', reg_soldOut: 'Full', reg_comingSoon: 'Registration opens soon', reg_saleStarts: 'Registration opens {when}',
+      reg_ended: 'Registration closed', reg_left: '{n} places left', reg_noTypes: 'Registration is not possible right now.',
+      reg_emptyCart: 'Choose how you attend first.', reg_codeNoEffect: 'This code does not apply to your choice.',
+      reg_errTerms: 'Please agree to the terms to register.', reg_errGeneric: 'Registration failed. Please try again.',
+      reg_order: 'Register', reg_orderPay: 'Register and pay', reg_orderTest: 'Place test registration',
+      reg_payNote: 'You pay securely via Mollie. Your registration is ready right after and you get a confirmation by email.',
+      reg_freeNote: 'You get a confirmation by email right away, with your QR code for the entrance.',
+      reg_payNone: 'Online payment has not been set up for this event yet. You cannot register for this option for now.',
+      reg_previewBanner: 'Preview: registrations are test registrations and do not count.',
+      reg_offlineTitle: 'Registration is not open yet', reg_errorTitle: 'The page could not be loaded', reg_continuePay: 'Continue',
+      reg_foot: 'An event by {org}', reg_powered: 'Registration by {brand}', reg_titleSuffix: 'register',
+      company: 'Company', jobTitle: 'Job title', linkedin: 'LinkedIn address', optional: '(optional)',
+      networkOpt: 'Put me on the attendee list, so other guests can find me',
+      networkHint: 'Other guests see your name, company and job title. Your email address is never visible.',
+      errCompany: 'Please enter your company.', errJob: 'Please enter your job title.', errType: 'Choose how you attend.',
+      errLinkedin: 'Enter the address of your LinkedIn profile, for example linkedin.com/in/yourname.',
+      invitedTitle: 'You are invited', invitedText: 'Your details are filled in already. Check them and register.',
+      invitedHi: 'Hi {name}, {org} invites you. Your details are filled in already. Check them and register.',
+      declineAskTitle: 'You cannot attend', declineAskText: 'Confirm that you decline, so {org} knows you will not be there.', declineConfirm: 'Confirm decline',
+      decline: 'I cannot attend', declineFail: 'Declining failed. Please try again.',
+      declinedTitle: 'You have declined', declinedText: 'We have passed on that you will not attend. If you can make it after all, you can still register.',
+      declinedClosed: 'We have passed on that you will not attend.', registerAnyway: 'Register after all',
+      registeredTitle: 'You are already registered', registeredText: 'The link to your registration, with your QR code for the entrance, is in your confirmation email.',
+      viewReg: 'View your registration',
+      closedCreditsTitle: 'Registration is temporarily closed', closedCreditsText: 'Contact {org} if you would like to attend.',
+      closedDeadlineTitle: 'The registration deadline has passed', closedDeadlineText: 'Registration was open until {when}.', closedDeadlinePlain: 'You can no longer register for this event.',
+      deadline: 'Register by {when}', theOrganizer: 'the organiser',
+      e_missing_company: 'Please enter your company.', e_missing_job_title: 'Please enter your job title.',
+      e_already_registered: 'This email address is already registered. The link to your registration is in your confirmation email.',
+      e_no_credits: 'Registration is temporarily closed. Please contact the organiser.',
+      e_reg_closed: 'Registration is closed.', e_one_per_registration: 'You can register one person per registration.'
     }
   };
   function t(key, vars) {
-    var s = (DICT[lang] && DICT[lang][key]) || DICT.nl[key] || key;
+    var d = DICT[lang] || DICT.nl;
+    var s = (REG && (d['reg_' + key] || DICT.nl['reg_' + key])) || d[key] || DICT.nl[key] || key;
     Object.keys(vars || {}).forEach(function (k) { s = s.replace('{' + k + '}', vars[k]); });
     return s;
   }
@@ -169,6 +243,11 @@
     var when = T.when(ev.starts_at, ev.ends_at, lang);
     if (when) { var li = el('li'); li.appendChild(T.icon('calendar')); li.appendChild(el('span', null, when)); meta.appendChild(li); }
     if (ev.location) { var li2 = el('li'); li2.appendChild(T.icon('pin')); li2.appendChild(el('span', null, ev.location)); meta.appendChild(li2); }
+    var reg = REG && data.reg;
+    if (reg && reg.deadline && !reg.closed && data.state === 'open') {
+      var dl = T.shortMoment(reg.deadline, lang);
+      if (dl) { var li3 = el('li'); li3.appendChild(T.icon('clock')); li3.appendChild(el('span', null, t('deadline', { when: dl }))); meta.appendChild(li3); }
+    }
     meta.hidden = !meta.children.length;
     $('intro').textContent = shop.intro || ''; $('intro').hidden = !shop.intro;
     $('description').textContent = ev.description || ''; $('description').hidden = !ev.description;
@@ -207,6 +286,7 @@
   }
 
   function renderTypes() {
+    if (REG) { renderRegTypes(); return; }
     var wrap = $('types'), brand = (data.shop && data.shop.brand) || {};
     wrap.className = 'types ' + (brand.layout === 'cards' ? 'cards' : 'list');
     wrap.textContent = ''; rows = {};
@@ -286,6 +366,7 @@
   }
 
   function renderSummary() {
+    if (REG) { renderRegSummary(); return; }
     var tt = totals(), lines = $('lines');
     lines.textContent = '';
     var has = tt.units > 0;
@@ -380,10 +461,217 @@
     }
   }
 
+  // ---------- registratie (zakelijk event) ----------
+  function canPick(tp) { return tp.state === 'available' && tp.max_per_order >= Math.max(1, tp.min_per_order || 1); }
+  function allFree() { return (data.types || []).every(function (tp) { return !tp.price_cents; }); }
+  function orgName() { return (data.event && data.event.organizer) || t('theOrganizer'); }
+
+  // Eén type is vanzelf gekozen; bij meer types kies je er precies één.
+  function renderRegTypes() {
+    var wrap = $('types'), types = data.types || [], section = wrap.parentNode;
+    wrap.className = 'types list'; wrap.textContent = ''; rows = {};
+    $('types-err').textContent = '';
+    var avail = types.filter(canPick);
+    var chosen = Object.keys(qty)[0];
+    qty = {};
+    if (avail.length === 1) qty[avail[0].id] = 1;
+    else if (chosen && avail.some(function (tp) { return tp.id === chosen; })) qty[chosen] = 1;
+    section.hidden = false;
+    if (!types.length) { wrap.removeAttribute('role'); wrap.appendChild(el('div', 'notypes', t('noTypes'))); return; }
+    var free = allFree(), single = types.length === 1;
+    if (single && avail.length === 1 && free && !types[0].description && !typeBadge(types[0])) { section.hidden = true; return; }
+    if (single) wrap.removeAttribute('role');
+    else { wrap.setAttribute('role', 'radiogroup'); wrap.setAttribute('aria-labelledby', 'types-title'); }
+
+    types.forEach(function (tp, i) {
+      var can = canPick(tp);
+      var row = el(single ? 'div' : 'label', 'type' + (single ? '' : ' choice') + (can ? '' : ' off'));
+      var refs = { row: row, type: tp };
+      if (!single) {
+        var radio = el('input'); radio.type = 'radio'; radio.name = 'regtype'; radio.id = 'regtype-' + i; radio.value = tp.id;
+        radio.disabled = !can; radio.checked = qty[tp.id] === 1;
+        radio.addEventListener('change', function () {
+          qty = {}; qty[tp.id] = 1;
+          $('types-err').textContent = '';
+          syncSteppers(); renderSummary();
+        });
+        row.appendChild(radio); refs.radio = radio;
+      }
+      var info = el('div', 'type-info');
+      info.appendChild(el('div', 'type-name', tp.name));
+      if (tp.description) info.appendChild(el('div', 'type-desc', tp.description));
+      var tags = el('div', 'type-tags');
+      if (tp.valid_label) { var v = el('span'); v.appendChild(T.icon('clock')); v.appendChild(el('span', null, tp.valid_label)); tags.appendChild(v); }
+      info.appendChild(tags);
+      var badges = el('div', 'type-badges'), badge = typeBadge(tp);
+      if (badge) badges.appendChild(badge);
+      info.appendChild(badges);
+      row.appendChild(info);
+      if (!free) {
+        var side = el('div', 'type-side');
+        side.appendChild(el('div', 'type-price', price(tp.price_cents)));
+        row.appendChild(side);
+      }
+      wrap.appendChild(row);
+      rows[tp.id] = refs;
+    });
+    syncSteppers();
+  }
+
+  function renderRegFields() {
+    var reg = data.reg || {};
+    [['company', reg.company || 'required', 'company'], ['job', reg.job_title || 'optional', 'job_title']].forEach(function (f) {
+      var mode = f[1] === 'off' || f[1] === 'optional' ? f[1] : 'required', input = $(f[2]);
+      $(f[0] + '-wrap').hidden = mode === 'off';
+      $(f[0] + '-req').hidden = mode !== 'required';
+      $(f[0] + '-opt').hidden = mode !== 'optional';
+      input.required = mode === 'required';
+      if (mode === 'required') input.setAttribute('aria-required', 'true'); else input.removeAttribute('aria-required');
+    });
+    var net = reg.network !== false;
+    $('linkedin-wrap').hidden = !net;
+    $('network-wrap').hidden = !net;
+    $('linkedin').placeholder = lang === 'en' ? 'linkedin.com/in/yourname' : 'linkedin.com/in/jouwnaam';
+  }
+
+  function renderRegSummary() {
+    var tt = totals(), lines = $('lines'), free = allFree(), has = tt.units > 0;
+    lines.textContent = '';
+    lines.hidden = free;
+    $('checkout').classList.toggle('plain', free);
+    if (!free) {
+      if (!has) lines.appendChild(el('p', 'empty', t('emptyCart')));
+      (data.types || []).forEach(function (tp) {
+        if (qty[tp.id]) lines.appendChild(line(tp.name, tp.price_cents === 0 ? t('free') : T.euro(tp.price_cents)));
+      });
+      if (has && tt.discount > 0) lines.appendChild(line(t('discount', { code: data.discount.code }), '− ' + T.euro(tt.discount), 'sub'));
+      if (has && tt.fee > 0) lines.appendChild(line(t('fee'), T.euro(tt.fee), 'sub'));
+      if (has && tt.sub > 0) lines.appendChild(line(t('total'), tt.total === 0 ? t('free') : T.euro(tt.total), 'total'));
+    }
+    // Alles vol of gesloten: geen formulier, wel een duidelijke regel.
+    var none = !(data.types || []).some(canPick);
+    $('order-form').hidden = none;
+    if (none && (data.types || []).length) { lines.hidden = false; lines.textContent = ''; lines.appendChild(el('p', 'empty', t('noTypes'))); }
+    var demo = data.pay_mode === 'demo';
+    var blocked = data.pay_mode === 'none' && tt.total > 0;
+    var pn = $('pay-none');
+    pn.hidden = !blocked; pn.className = 'msg err'; pn.textContent = blocked ? t('payNone') : '';
+    var btn = $('submit');
+    if (!busy) {
+      btn.disabled = blocked;
+      btn.textContent = demo ? t('orderTest') : tt.total > 0 ? t('orderPay') + ' · ' + T.euro(tt.total) : t('order');
+    }
+    $('paynote').textContent = demo ? t('testNote') : tt.total > 0 ? t('payNote') : t('freeNote');
+    var ic = $('paynote-icon'); ic.textContent = ''; ic.appendChild(T.icon(tt.total > 0 && !demo ? 'lock' : 'check'));
+    $('decline-row').hidden = inviteState !== 'invited';
+
+    // kortingscode: alleen zinvol als er iets te betalen valt
+    var d = data.discount, box = document.querySelector('.codebox');
+    box.hidden = free;
+    $('code-form').hidden = !!d;
+    $('code-chip').hidden = !d;
+    if (d) $('code-chip-text').textContent = t('codeApplied', { code: d.code });
+    var cm = $('code-msg');
+    if (d && has && tt.discount === 0 && tt.sub > 0) { cm.className = 'small muted'; cm.style.marginTop = '6px'; cm.textContent = t('codeNoEffect'); }
+    else { cm.className = 'fielderr'; cm.style.marginTop = ''; cm.textContent = codeError; }
+
+    // balk onderaan op mobiel: altijd een knop naar het formulier
+    var bar = $('stickybar'), many = (data.types || []).length > 1, pick = (data.types || []).filter(function (tp) { return qty[tp.id]; })[0];
+    bar.dataset.has = none ? '' : '1';
+    $('sticky-count').textContent = many && pick ? pick.name : '';
+    $('sticky-total').textContent = tt.total > 0 ? T.euro(tt.total) : '';
+    bar.classList.toggle('solo', !(many && pick) && !(tt.total > 0));
+    updateSticky();
+    reportHeight();
+  }
+
+  function renderInvite() {
+    var box = $('invite'), inv = data.invite;
+    box.textContent = '';
+    box.hidden = inviteState !== 'invited';
+    if (box.hidden) return;
+    box.appendChild(el('h2', null, t('invitedTitle')));
+    var first = String((inv && inv.name) || '').trim().split(/\s+/)[0];
+    box.appendChild(el('p', null, first && data.event && data.event.organizer ? t('invitedHi', { name: first, org: data.event.organizer }) : t('invitedText')));
+  }
+
+  function decline(btn, msgEl) {
+    if (!uToken || btn.disabled) return;
+    btn.disabled = true; msgEl.textContent = '';
+    T.api('decline', {}, { u: uToken }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok || !r.data || !r.data.ok) { msgEl.textContent = (r.data && r.data.error) || t('declineFail'); return; }
+      inviteState = 'declined'; reopen = false; askDecline = false;
+      if (data.invite) data.invite.status = 'declined';
+      renderAll();
+      try { window.scrollTo(0, 0); $('notice-title').focus(); } catch (e) {}
+    }).catch(function () { btn.disabled = false; msgEl.textContent = t('errNetwork'); });
+  }
+
+  // Eindstaten van een aanmeldpagina: al aangemeld, afgemeld of gesloten. Geeft true als er zo'n staat getoond is.
+  function regNotice() {
+    var reg = data.reg || {}, closed = reg.closed === 'credits' || reg.closed === 'deadline' ? reg.closed : '';
+    var title = '', text = '', acts = [];
+    if (inviteState === 'registered') {
+      title = t('registeredTitle'); text = t('registeredText');
+      var tok = data.invite && data.invite.order_token;
+      if (typeof tok === 'string' && /^[0-9a-f]{32,80}$/.test(tok)) {
+        var a = el('a', 'btn', t('viewReg')); a.href = 'ticket.html?order=' + tok; a.target = '_top'; acts.push(a);
+      }
+    } else if (inviteState === 'invited' && askDecline) {
+      title = t('declineAskTitle'); text = t('declineAskText', { org: orgName() });
+      var cb = el('button', 'btn', t('declineConfirm')); cb.type = 'button'; cb.id = 'decline-confirm';
+      cb.addEventListener('click', function () { decline(cb, $('notice-msg')); });
+      acts.push(cb);
+      if (!closed) {
+        var rb = el('button', 'btn ghost', t('registerAnyway')); rb.type = 'button'; rb.id = 'register-anyway';
+        rb.addEventListener('click', function () { askDecline = false; renderAll(); try { $('name').focus(); } catch (e) {} });
+        acts.push(rb);
+      }
+    } else if (inviteState === 'declined' && !reopen) {
+      title = t('declinedTitle'); text = closed ? t('declinedClosed') : t('declinedText');
+      if (!closed) {
+        var b = el('button', 'btn', t('registerAnyway')); b.type = 'button'; b.id = 'register-anyway';
+        b.addEventListener('click', function () { reopen = true; renderAll(); try { $('name').focus(); } catch (e) {} });
+        acts.push(b);
+      }
+    } else if (closed === 'credits') {
+      title = t('closedCreditsTitle'); text = t('closedCreditsText', { org: orgName() });
+    } else if (closed === 'deadline') {
+      var w = T.shortMoment(reg.deadline, lang);
+      title = t('closedDeadlineTitle'); text = w ? t('closedDeadlineText', { when: w }) : t('closedDeadlinePlain');
+    } else return false;
+    if (closed && inviteState === 'invited' && !askDecline) {
+      var db = el('button', 'btn ghost', t('decline')); db.type = 'button'; db.id = 'decline-closed';
+      db.addEventListener('click', function () { decline(db, $('notice-msg')); });
+      acts.push(db);
+    }
+    $('cols').hidden = true; $('notice').hidden = false; $('stickybar').hidden = true;
+    var nt = $('notice-title'); nt.textContent = title; nt.tabIndex = -1;
+    var p = $('notice-text'); p.textContent = text;
+    var mail = data.shop && data.shop.contact_email;
+    if (closed === 'credits' && title === t('closedCreditsTitle') && mail && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) {
+      p.appendChild(document.createTextNode(' '));
+      var ml = el('a', null, mail); ml.href = 'mailto:' + mail; p.appendChild(ml);
+    }
+    var na = $('notice-actions');
+    acts.forEach(function (n) { na.appendChild(n); });
+    na.hidden = !acts.length;
+    return true;
+  }
+
   function renderAll() {
     renderHeader();
     renderBanners();
-    if (data.state === 'offline') {
+    document.documentElement.classList.toggle('reg', REG);
+    var na = $('notice-actions'); na.textContent = ''; na.hidden = true;
+    $('notice-msg').textContent = ''; $('invite').hidden = true;
+    if (REG && data.state !== 'offline') {
+      if (!regNotice()) {
+        $('cols').hidden = false; $('notice').hidden = true;
+        renderInvite(); renderTypes(); renderRegFields(); renderFields(); renderSummary();
+      }
+    } else if (data.state === 'offline') {
       $('cols').hidden = true; $('notice').hidden = false;
       $('notice-title').textContent = t('offlineTitle');
       $('notice-text').textContent = t('offlineText', { org: (data.event && data.event.organizer) || 'de organisator' });
@@ -399,13 +687,22 @@
   // ---------- laden ----------
   function load(code, fromCodeForm) {
     if (!/^[a-z0-9-]{1,80}$/.test(slug)) { lang = 'nl'; showMessage(t('notFoundTitle'), t('notFoundText')); return Promise.resolve(); }
-    return T.api('shop', { e: slug, code: code || '', preview: previewToken, via: via }).then(function (r) {
+    return T.api('shop', { e: slug, code: code || '', preview: previewToken, via: via, u: uToken }).then(function (r) {
       var d = r.data || {};
       if (r.status === 404 || d.state === 'not_found') { showMessage(t('notFoundTitle'), t('notFoundText')); return; }
       if (!r.ok || (d.state !== 'open' && d.state !== 'offline')) { showMessage(t('errorTitle'), t('errorText'), true); return; }
       data = d;
       lang = d.shop && d.shop.lang === 'en' ? 'en' : 'nl';
       codeError = '';
+      REG = d.kind === 'registratie';
+      var inv = REG && d.invite && typeof d.invite === 'object' ? d.invite : null;
+      inviteState = inv && /^(invited|declined|registered)$/.test(inv.status || '') ? inv.status : '';
+      if (inv && !prefilled) {
+        prefilled = true;
+        [['name', inv.name], ['email', inv.email], ['company', inv.company], ['job_title', inv.job_title]].forEach(function (f) {
+          if (typeof f[1] === 'string' && f[1] && !$(f[0]).value) $(f[0]).value = f[1].slice(0, 254);
+        });
+      }
       if (d.state === 'open') {
         if (code && d.discount) { activeCode = d.discount.code; $('code').value = ''; }
         else {
@@ -450,6 +747,18 @@
     var name = $('name').value.trim(), email = $('email').value.trim();
     check($('name'), $('name-err'), name.length < 2 ? t('errName') : '');
     check($('email'), $('email-err'), /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email) ? '' : t('errEmail'));
+    if (REG) {
+      if (!totals().units) {
+        $('types-err').textContent = t('errType'); ok = false;
+        first = $('types').querySelector('input[type="radio"]:not(:disabled)') || first;
+      }
+      if (!$('company-wrap').hidden) check($('company'), $('company-err'), $('company').required && !$('company').value.trim() ? t('errCompany') : '');
+      if (!$('job-wrap').hidden) check($('job_title'), $('job_title-err'), $('job_title').required && !$('job_title').value.trim() ? t('errJob') : '');
+      if (!$('linkedin-wrap').hidden) {
+        var li = $('linkedin').value.trim();
+        check($('linkedin'), $('linkedin-err'), li && !T.linkedinUrl(li) ? t('errLinkedin') : '');
+      }
+    }
     Array.prototype.forEach.call($('fields').querySelectorAll('[data-key]'), function (n) {
       var empty = n.type === 'checkbox' ? !n.checked : !n.value.trim();
       check(n, $(n.id + '-err'), n.required && empty ? t('errRequired') : '');
@@ -469,6 +778,7 @@
   }
   $('order-form').addEventListener('input', clearErr);
   $('order-form').addEventListener('change', clearErr);
+  $('decline-btn').addEventListener('click', function () { decline($('decline-btn'), $('order-msg')); });
 
   function goTo(url) {
     var link = $('fallback-link');
@@ -505,6 +815,14 @@
     if (previewToken) body.preview = previewToken;
     if (activeCode) body.code = activeCode;
     if (via) body.via = via;
+    if (REG) {
+      body.items = items.slice(0, 1).map(function (i) { return { ticket_type_id: i.ticket_type_id, qty: 1 }; });
+      body.company = $('company-wrap').hidden ? '' : $('company').value.trim();
+      body.job_title = $('job-wrap').hidden ? '' : $('job_title').value.trim();
+      body.network = !$('network-wrap').hidden && $('network').checked;
+      body.linkedin = $('linkedin-wrap').hidden ? '' : T.linkedinUrl($('linkedin').value);
+      if (uToken) body.u = uToken;
+    }
 
     var btn = $('submit');
     busy = true; btn.disabled = true; btn.textContent = '';
@@ -517,8 +835,13 @@
       var d = r.data || {};
       var url = T.linkUrl(d.checkout_url);
       if (r.ok && d.ok && url) { goTo(url); setTimeout(done, 6000); return; }
-      msg.textContent = d.error || t('errGeneric');
+      var code = String(d.code || '');
+      msg.textContent = (REG && DICT.nl['e_' + code] ? t('e_' + code) : '') || d.error || t('errGeneric');
       done();
+      if (REG && code === 'missing_company' && !$('company-wrap').hidden) { setErr($('company'), $('company-err'), t('errCompany')); $('company').focus(); }
+      if (REG && code === 'missing_job_title' && !$('job-wrap').hidden) { setErr($('job_title'), $('job_title-err'), t('errJob')); $('job_title').focus(); }
+      // aanmelden kan intussen gesloten zijn: pagina verversen zodat dat zichtbaar is
+      if (REG && /^(no_credits|reg_closed)$/.test(code)) load(activeCode);
       // voorraad of code kan veranderd zijn: shop verversen
       if (/sold_out|type_not_available|not_on_sale|max_per_order|min_per_order|code/.test(d.code || '')) load(activeCode);
     }).catch(function () { msg.textContent = t('errNetwork'); done(); });
@@ -528,7 +851,7 @@
   var formVisible = false;
   function updateSticky() {
     var bar = $('stickybar');
-    bar.hidden = EMBED || !bar.dataset.has || formVisible || !data || data.state !== 'open';
+    bar.hidden = EMBED || !bar.dataset.has || formVisible || !data || data.state !== 'open' || (REG && !$('notice').hidden);
   }
   $('sticky-btn').addEventListener('click', function () {
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
