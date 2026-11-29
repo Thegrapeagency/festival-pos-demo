@@ -52,6 +52,8 @@ export function regSettingsCard(refresh) {
   const job = segControl('Functie', ASK, reg.job_title);
   const network = toggle('Deelnemerslijst voor gasten', reg.network, null, 'Aangemelde gasten zien wie er nog meer komt en kunnen elkaar een bericht sturen. Elke gast kiest zelf of hij op de lijst staat. E-mailadressen staan er nooit op.');
   const cancel = toggle('Gasten mogen zichzelf afmelden', reg.cancel, null, 'Met een knop in de bevestigingsmail. Bij een gratis aanmelding krijg je het tegoed dan terug.');
+  const approval = toggle('Aanmeldingen eerst goedkeuren', reg.approval === true, null, 'Een gast doet een aanvraag en krijgt pas een bevestiging en QR-code als jij akkoord geeft. Je vindt de aanvragen op het tabblad Gasten. Geldt voor gratis types.');
+  const waitlist = toggle('Wachtlijst als het vol is', reg.waitlist === true, null, 'Is een type of het event vol, dan kan een gast op de wachtlijst. Meldt iemand zich af, dan schuift de eerste vanzelf door. Geldt voor gratis types.');
   const deadline = h('input', { type: 'datetime-local', value: toLocalInput(reg.deadline) });
   const welcome = h('textarea', { rows: '4', maxlength: '600', value: reg.welcome || '', placeholder: 'Bijvoorbeeld: Parkeren kan gratis op P2. De inloop begint om 13:00 uur.' });
   const count = h('span', { class: 'char-count', 'aria-hidden': 'true' });
@@ -65,7 +67,7 @@ export function regSettingsCard(refresh) {
     setError(deadline, late ? 'Dit tijdstip ligt na het einde van je event.' : '');
     if (late) { deadline.focus(); return; }
     const ok = await guard(save, async () => {
-      await saveReg(e.id, { company: company.value, job_title: job.value, network: network.input.checked, cancel: cancel.input.checked, deadline: dl, welcome: welcome.value.trim().slice(0, 600) });
+      await saveReg(e.id, { company: company.value, job_title: job.value, network: network.input.checked, cancel: cancel.input.checked, deadline: dl, welcome: welcome.value.trim().slice(0, 600), approval: approval.input.checked, waitlist: waitlist.input.checked });
       return true;
     });
     if (ok) { toast('Instellingen voor aanmelden opgeslagen.'); await refresh(); }
@@ -74,7 +76,7 @@ export function regSettingsCard(refresh) {
     h('p', { class: 'muted' }, 'Wat je van een gast vraagt en wat een gast na het aanmelden kan. Naam en e-mailadres vragen we altijd.'),
     S.evReg ? null : notice('warn', 'De instellingen laden lukte niet. Je ziet de standaardwaarden. Laad de pagina opnieuw voordat je iets opslaat.'),
     h('div', { class: 'grid2' }, segField('Bedrijf', company), segField('Functie', job)),
-    h('div', { class: 'switches' }, network, cancel),
+    h('div', { class: 'switches' }, network, cancel, approval, waitlist),
     field('Aanmelden kan tot', deadline, { optional: true, hint: 'Na dit moment sluit het aanmeldformulier. Leeg is tot je het zelf dichtzet.' }),
     field('Extra tekst in de bevestigingsmail', welcome, { optional: true, hint: 'Een korte alinea met praktische informatie, onder de bevestiging van de aanmelding.', wrap: (c) => h('div', { class: 'with-count' }, c, count) }),
     h('div', { class: 'form-actions' }, save));

@@ -2,14 +2,17 @@
 // met toevoegen, importeren, uitnodigen, herinneren, mailen, inchecken, badges en export.
 import { rpc, fn, ApiError } from './api.js';
 import { h, icon, toast, guard, field, toggle, setError, badge, notice, empty, spinner, openModal, confirmDialog, num, fmtDate, fmtShort, debounce, copyRow, csvDownload } from './ui.js';
-import { S, loadState, shopUrl, ticketUrl, creditBalance } from './store.js';
+import { S, loadState, shopUrl, ticketUrl, creditBalance, regSettings } from './store.js';
 import { segControl } from './reg.js';
 import { printAndMark } from './badges.js';
 
 const PAGE = 50;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+// Filters voor aanvragen: alleen zichtbaar als goedkeuren of de wachtlijst aan staat, of als er aanvragen zijn.
+const REQ_FILTERS = [['pending', 'Wacht op goedkeuring'], ['waitlist', 'Wachtlijst'], ['rejected', 'Afgewezen']];
 const FILTERS = [['all', 'Alle'], ['registered', 'Aangemeld'], ['checked_in', 'Ingecheckt'], ['not_checked_in', 'Nog niet binnen'], ['invited', 'Uitgenodigd'], ['new', 'Nog niet uitgenodigd'], ['declined', 'Afgemeld'], ['cancelled', 'Geannuleerd']];
-export const GUEST_STATUS = { new: ['Op de lijst', 'grey'], invited: ['Uitgenodigd', 'amber'], declined: ['Afgemeld', 'grey'], registered: ['Aangemeld', 'blue'], checked_in: ['Ingecheckt', 'green'], cancelled: ['Geannuleerd', 'grey'] };
+export const GUEST_STATUS = { new: ['Op de lijst', 'grey'], invited: ['Uitgenodigd', 'amber'], declined: ['Afgemeld', 'grey'], registered: ['Aangemeld', 'blue'], checked_in: ['Ingecheckt', 'green'], cancelled: ['Geannuleerd', 'grey'],
+  pending: ['Wacht op goedkeuring', 'amber'], waitlist: ['Wachtlijst', 'purple'], rejected: ['Afgewezen', 'grey'] };
 const SOURCE = { shop: 'Aanmeldlink', embed: 'Formulier op je site', door: 'Aan de deur', manual: 'Door jou aangemeld', transfer: 'Overgedragen' };
 const view = { evId: null, q: '', filter: 'all', offset: 0 };
 
@@ -17,7 +20,9 @@ const statusOf = (g) => GUEST_STATUS[g.status] || ['Onbekend', 'grey'];
 const statusBadges = (g) => [badge(statusOf(g)[0], statusOf(g)[1]), g.is_test ? badge('Test', 'purple') : null];
 const answer = (v) => (v === true ? 'Ja' : v === false ? 'Nee' : v == null ? '' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v));
 const isIn = (g) => g.status === 'registered' || g.status === 'checked_in';
+const isRequest = (g) => !!g.request_id;
 function lastStep(g) {
+  if (isRequest(g)) return [g.registered_at || null, 'aangevraagd'];
   if (g.status === 'checked_in' && g.checked_in_at) return [g.checked_in_at, 'ingecheckt'];
   if ((isIn(g) || g.status === 'cancelled') && g.registered_at) return [g.registered_at, 'aangemeld'];
   if (g.reminded_at) return [g.reminded_at, 'herinnerd'];
@@ -144,6 +149,33 @@ export function tabGuests() {
       cell('Ingecheckt', st.checked_in, 'checked_in'), cell('Geen reactie', st.no_response, 'invited'), cell('Afgemeld', (Number(st.declined) || 0) + (Number(st.cancelled) || 0), 'declined'));
     // "Uitgenodigd" en "Geen reactie" delen een filter; alleen de eerste licht op.
     const on = statsEl.querySelectorAll('.is-on'); if (on.length > 1) on[1].classList.remove('is-on');
+    const set = regSettings(S.evReg && S.evReg.reg), nPend = Number(st.pending) || 0, nWait = Number(st.waitlist) || 0;
+    const extra = [set.approval === true || nPend > 0 ? cell('Wacht op goedkeuring', nPend, 'pending') : null, set.waitlist === true || nWait > 0 ? cell('Wachtlijst', nWait, 'waitlist') : null].filter(Boolean);
+    stats2El.hidden = !extra.length;
+    stats2El.replaceChildren(...extra);
+  }
+  // Aanvragen bestaan alleen als een van de twee instellingen aan staat of er nog aanvragen liggen.
+  const reqOn = () => { const set = regSettings(S.evReg && S.evReg.reg), st = stats || {}; return set.approval === true || set.waitlist === true || Number(st.pending) > 0 || Number(st.waitlist) > 0 || REQ_FILTERS.some(([k]) => k === view.filter); };
+  function drawChips() {
+    const list = reqOn() ? FILTERS.concat(REQ_FILTERS) : FILTERS;
+    chips.replaceChildren(...list.map(([k, l]) =>
+      h('button', { type: 'button', role: 'radio', 'data-k': k, 'aria-checked': String(view.filter === k), class: 'chip' + (view.filter === k ? ' is-on' : ''), onclick: () => setFilter(k) }, l)));
+  }
+  // Melding boven de tabel: open aanvragen en de wachtlijst, met de knoppen om ze af te handelen.
+  function drawReq() {
+    const st = stats || {}, nPend = Number(st.pending) || 0, nWait = Number(st.waitlist) || 0;
+    const show = (k, label) => h('button', { class: 'btn btn-sm', type: 'button', onclick: () => setFilter(k) }, label);
+    const all = h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => approveAll(ctx, all) }, icon('check', 15), 'Alles goedkeuren');
+    const run = h('button', { class: 'btn btn-sm', type: 'button', onclick: async () => {
+      const r = await guard(run, () => runWaitlist(ctx, false));
+      if (r !== undefined) changed();
+    } }, 'Wachtlijst doorschuiven');
+    reqEl.replaceChildren(...[
+      nPend ? notice('warn', h('p', null, h('strong', null, nPend === 1 ? '1 aanmelding wacht op je goedkeuring. ' : `${num(nPend)} aanmeldingen wachten op je goedkeuring. `), 'De gast krijgt pas een bevestiging en QR-code als jij akkoord geeft.'),
+        h('p', { class: 'notice-actions row wrap' }, show('pending', nPend === 1 ? 'Bekijk de aanvraag' : 'Bekijk de aanvragen'), nPend > 1 ? all : null)) : null,
+      nWait ? notice('info', h('p', null, h('strong', null, nWait === 1 ? '1 gast staat op de wachtlijst. ' : `${num(nWait)} gasten staan op de wachtlijst. `), 'Komt er een plek vrij doordat een gast zich afmeldt, dan schuift de eerste vanzelf door. Heb je zelf plekken vrijgemaakt, schuif de wachtlijst dan hier door.'),
+        h('p', { class: 'notice-actions row wrap' }, show('waitlist', 'Bekijk de wachtlijst'), run)) : null,
+    ].filter(Boolean));
   }
   function drawWarn() {
     const buy = h('a', { class: 'btn btn-sm', href: '#/tegoed' }, icon('coins', 15), 'Tegoed kopen');
@@ -179,7 +211,7 @@ export function tabGuests() {
       S.evReg = info; stats = info.stats || stats;
       if (info.credits) { balance = Number(info.credits.balance); if (S.reg && S.reg.credits) S.reg.credits.balance = balance; }
     }
-    drawStats(); drawWarn();
+    drawStats(); drawWarn(); drawChips(); drawReq();
     shown = r.guests || [];
     if (!shown.length) {
       pager.replaceChildren();
@@ -192,7 +224,7 @@ export function tabGuests() {
       h('div', { class: 'grow ghead', 'aria-hidden': 'true' }, ['Naam', 'Bedrijf', 'Functie', 'Type', 'Status', 'Datum'].map((t) => h('span', null, t))),
       shown.map((g) => {
         const [when, what] = lastStep(g);
-        return h('button', { class: 'grow', type: 'button', onclick: () => guestModal(ctx, g) },
+        return h('button', { class: 'grow', type: 'button', onclick: () => (isRequest(g) ? requestModal(ctx, g) : guestModal(ctx, g)) },
           h('span', { class: 'g-name' }, h('strong', null, g.name || 'Geen naam'), h('small', null, g.email || 'Geen e-mailadres')),
           h('span', { class: 'g-company' }, g.company || ''),
           h('span', { class: 'g-job' }, g.job_title || ''),
@@ -207,15 +239,17 @@ export function tabGuests() {
   }
   // Na een wijziging: lijst en tellers verversen, en het saldo in het menu en op de kaarten.
   const changed = async () => { await load(); loadState().catch(() => {}); };
-  const ctx = { e, d, reload: changed, find: (key) => shown.find((g) => g.key === key), stats: () => stats || {}, balance: () => balance };
+  const ctx = { e, d, reload: changed, find: (key) => shown.find((g) => g.key === key), stats: () => stats || {}, balance: () => balance,
+    waitlistOn: () => regSettings(S.evReg && S.evReg.reg).waitlist === true || Number((stats || {}).waitlist) > 0 };
 
   const search = h('input', { type: 'search', value: view.q, placeholder: 'Zoek op naam, e-mail of bedrijf', 'aria-label': 'Gasten zoeken' });
   search.addEventListener('input', debounce(() => { view.q = search.value.trim(); view.offset = 0; load(); }, 280));
-  const chips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Filter op status' }, FILTERS.map(([k, l]) =>
-    h('button', { type: 'button', role: 'radio', 'data-k': k, 'aria-checked': String(view.filter === k), class: 'chip' + (view.filter === k ? ' is-on' : ''), onclick: () => setFilter(k) }, l)));
+  const chips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Filter op status' });
+  const stats2El = h('div', { class: 'statbar statbar-req', 'aria-live': 'polite', hidden: true });
+  const reqEl = h('div', { class: 'g-req' });
   const exp = h('button', { class: 'btn', type: 'button', onclick: () => guard(exp, () => exportCsv(e)) }, icon('download', 16), 'Exporteer CSV');
   const url = shopUrl(e.slug);
-  drawStats(); drawWarn();
+  drawStats(); drawWarn(); drawChips(); drawReq();
   load();
   return h('div', { class: 'stack' },
     h('div', { class: 'tab-head' }, h('div', null, h('h2', null, 'Gasten'), h('p', { class: 'muted' }, 'Iedereen op je uitnodigingslijst en iedereen die zich heeft aangemeld. Klik op een gast om te bewerken, in te checken of een badge te printen.')),
@@ -224,7 +258,7 @@ export function tabGuests() {
     h('section', { class: 'card pad g-link' },
       copyRow('Algemene aanmeldlink', url, { toast: 'Aanmeldlink gekopieerd', hint: e.shop_live ? 'Iedereen met deze link kan zich aanmelden. Genodigden krijgen per mail een eigen link.' : 'Aanmelden staat nog niet open. Zet het open op het tabblad Overzicht; tot die tijd ziet een bezoeker dat aanmelden nog niet kan.',
         extra: h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Aanmeldpagina openen in een nieuw tabblad' }, icon('external', 16)) })),
-    statsEl,
+    statsEl, stats2El, reqEl,
     h('div', { class: 'g-actions' },
       h('button', { class: 'btn', type: 'button', onclick: () => sendModal(ctx, 'new') }, icon('mail', 16), 'Uitnodigingen versturen'),
       h('button', { class: 'btn', type: 'button', onclick: () => sendModal(ctx, 'no_response') }, icon('undo', 16), 'Herinnering sturen'),
@@ -571,7 +605,8 @@ function guestModal(ctx, first) {
       const yes = await confirmDialog({ title: 'Aanmelding annuleren', danger: true, confirmLabel: 'Aanmelding annuleren', cancelLabel: 'Terug',
         text: [`De aanmelding van ${g.name || 'deze gast'} vervalt en de QR-code werkt niet meer.`, 'Bij een gratis aanmelding krijg je het tegoed terug. De gast krijgt hierover niet vanzelf bericht.'] });
       if (!yes) return;
-      await act(cancel, () => rpc('entree_guest_cancel', { order_id: g.order_id }), 'Aanmelding geannuleerd.');
+      // Er is een plek vrij: staat er iemand op de wachtlijst, dan schuift die nu door.
+      await act(cancel, async () => { const r = await rpc('entree_guest_cancel', { order_id: g.order_id }); toast('Aanmelding geannuleerd.'); if (ctx.waitlistOn()) await runWaitlist(ctx, true); return r; });
     } }, 'Aanmelding annuleren');
     const checkin = (action, label, msg) => b(label, action === 'checkin' ? 'check' : 'undo', () => rpc('entree_ticket_set', { ticket_id: g.ticket_id, action }), msg, action === 'checkin' ? 'btn-primary' : '');
 
@@ -607,6 +642,122 @@ function guestModal(ctx, first) {
   draw();
 }
 
+// ---------- aanvragen: goedkeuren, afwijzen en de wachtlijst ----------
+const DECIDE_ERR = {
+  no_credits: 'Je tegoed is op. Koop eerst tegoed bij, daarna kun je weer aanvragen goedkeuren.',
+  already_registered: 'Dit e-mailadres is intussen al aangemeld voor dit event.',
+  not_allowed: 'Deze aanvraag is al afgehandeld. De lijst is ververst.',
+  forbidden: 'Deze aanvraag hoort niet bij jouw organisatie.',
+};
+const hasCode = (ex, code) => String((ex && ex.code) || '').includes(code);
+const decide = async (g, action, mail) => { try { return await fn('request-decide', { request_id: g.request_id, action, mail: !!mail }); } catch (ex) { throw explainHere(ex, DECIDE_ERR, true); } };
+const mailFailed = (r) => r && r.mail != null && r.mail !== 'sent' && r.mail !== true && r.mail !== 'skipped' && r.mail !== false;
+
+// Schuift de wachtlijst door en meldt het resultaat. Met quiet = true (na een annulering) alleen een melding als er iemand is doorgeschoven.
+async function runWaitlist(ctx, quiet) {
+  let r;
+  try { r = await fn('waitlist-run', { event_id: ctx.e.id }); }
+  catch (ex) { if (quiet && ex.code !== 'session') return null; throw ex; }
+  const n = Number(r && r.promoted) || 0;
+  if (n) toast(n === 1 ? '1 gast is doorgeschoven van de wachtlijst en heeft een bevestiging gekregen.' : `${num(n)} gasten zijn doorgeschoven van de wachtlijst en hebben een bevestiging gekregen.`);
+  else if (!quiet) toast('Er is niemand doorgeschoven. Er is geen plek vrij of je tegoed is op.', 'info');
+  return r;
+}
+
+// Alle open aanvragen goedkeuren: één voor één, met de voortgang in beeld. Stoppen kan tussendoor; bij een leeg tegoed stoppen we zelf.
+async function approveAll(ctx, btn) {
+  const list = await guard(btn, async () => {
+    const all = [];
+    for (let offset = 0; ; offset += 1000) {
+      const r = await rpc('entree_guests', { event_id: ctx.e.id, filter: 'pending', limit: 1000, offset });
+      all.push(...(r.guests || []).filter((g) => g.request_id && g.status === 'pending'));
+      if (offset + 1000 >= Number(r.total) || !(r.guests || []).length) break;
+    }
+    return all;
+  });
+  if (!list) return;
+  if (!list.length) { toast('Er zijn geen aanvragen die op goedkeuring wachten.', 'info'); ctx.reload(); return; }
+  const n = list.length, bal = ctx.balance();
+  const yes = await confirmDialog({ title: 'Alles goedkeuren', confirmLabel: `${people(n, 'aanvraag', 'aanvragen')} goedkeuren`,
+    text: [`Je keurt ${people(n, 'aanvraag', 'aanvragen')} goed. Elke gast krijgt een bevestiging met QR-code per mail. Dit kun je niet in één keer terugdraaien.`,
+      `Elke goedkeuring op een gratis type kost één tegoed.${bal != null ? ` Je hebt nu ${num(bal)} tegoed.` : ''}${bal != null && bal < n ? ' Dat is niet genoeg voor alle aanvragen: we stoppen als het op is.' : ''}`] });
+  if (!yes) return;
+  let stop = false, running = true, closed = false, ok = 0, skipped = 0, failed = 0, outOfCredits = false, mailMiss = 0;
+  const bar = h('progress', { max: String(n), value: '0' });
+  const line = h('p', { 'aria-live': 'polite' }, `0 van ${num(n)} goedgekeurd`);
+  const stopBtn = h('button', { class: 'btn', type: 'button', onclick: () => { stop = true; stopBtn.disabled = true; } }, 'Stoppen');
+  const m = openModal({ title: 'Aanvragen goedkeuren', body: h('div', { class: 'g-progress' }, line, bar), footer: [stopBtn], onClose: () => { stop = true; closed = true; if (!running) ctx.reload(); } });
+  for (let i = 0; i < n && !stop; i++) {
+    try { const r = await decide(list[i], 'approve', true); ok++; if (mailFailed(r)) mailMiss++; }
+    catch (ex) {
+      if (ex.code === 'session') { stop = true; break; }
+      if (hasCode(ex, 'no_credits')) { outOfCredits = true; break; }
+      if (hasCode(ex, 'not_allowed') || hasCode(ex, 'already_registered')) skipped++; else failed++;
+    }
+    bar.value = i + 1;
+    line.textContent = `${num(ok)} van ${num(n)} goedgekeurd`;
+  }
+  running = false;
+  const rest = n - ok - skipped - failed;
+  // Het venster is tussendoor gesloten: de uitkomst kort melden en de lijst verversen.
+  if (closed) { toast(`${people(ok, 'aanvraag', 'aanvragen')} goedgekeurd${rest > 0 ? `, ${num(rest)} nog open` : ''}.`, 'info'); ctx.reload(); return; }
+  m.setBody(h('div', { class: 'g-progress' },
+    notice(ok && !outOfCredits && !failed ? 'ok' : 'warn', h('p', null, h('strong', null, `${people(ok, 'aanvraag', 'aanvragen')} goedgekeurd. `),
+      [skipped ? `${num(skipped)} overgeslagen omdat ze al waren afgehandeld of al zijn aangemeld.` : '', failed ? `Bij ${num(failed)} lukte het niet. Probeer die apart.` : '', mailMiss ? `Bij ${num(mailMiss)} lukte het versturen van de bevestiging niet.` : ''].filter(Boolean).join(' ')),
+      outOfCredits ? h('p', null, `Je tegoed is op. Er ${rest === 1 ? 'staat' : 'staan'} nog ${people(rest, 'aanvraag', 'aanvragen')} open. `, h('a', { href: '#/tegoed', onclick: () => m.close() }, 'Tegoed kopen')) : null,
+      !outOfCredits && rest > 0 ? h('p', null, `Je bent gestopt. Er ${rest === 1 ? 'staat' : 'staan'} nog ${people(rest, 'aanvraag', 'aanvragen')} open.`) : null)));
+  m.setFooter([h('button', { class: 'btn btn-primary', type: 'button', onclick: () => m.close() }, 'Klaar')]);
+}
+
+// Eén aanvraag: de gegevens van de aanvrager en de beslissing.
+function requestModal(ctx, g) {
+  const wait = g.status === 'waitlist', open = g.status === 'pending' || wait;
+  const who = g.name || 'Deze gast';
+  let rejecting = false;
+  const m = openModal({ title: wait ? 'Wachtlijst' : 'Aanvraag', side: true, body: spinner('Aanvraag laden') });
+  const finish = async (btn, action, mail) => {
+    let gone = false;
+    const r = await guard(btn, async () => {
+      try { return await decide(g, action, mail); }
+      catch (ex) { if (hasCode(ex, 'not_allowed')) gone = true; throw ex; }
+    });
+    if (gone) { m.close(); ctx.reload(); return; }
+    if (!r) return;
+    m.close();
+    if (action === 'approve') toast(mailFailed(r) ? `${who} is aangemeld, maar de bevestigingsmail versturen lukte niet.` : `${who} is aangemeld en krijgt een bevestiging met QR-code.`, mailFailed(r) ? 'info' : 'ok');
+    else toast(`${wait ? `${who} is van de wachtlijst gehaald` : `De aanvraag van ${who} is afgewezen`}${mail ? (mailFailed(r) ? ', maar het bericht versturen lukte niet.' : '. De gast krijgt daarvan bericht.') : '.'}`, mail && mailFailed(r) ? 'info' : 'ok');
+    ctx.reload();
+  };
+  function draw() {
+    const row = (k, v) => (v == null || v === '' ? null : [h('dt', null, k), h('dd', null, v)]);
+    const custom = Object.entries(g.custom || {}).filter(([, v]) => v !== '' && v != null);
+    const approve = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => finish(approve, 'approve', true) }, icon('check', 16), wait ? 'Plek geven' : 'Goedkeuren');
+    const reject = h('button', { class: 'btn btn-danger-ghost', type: 'button', onclick: () => { rejecting = true; draw(); } }, wait ? 'Van de wachtlijst halen' : 'Afwijzen');
+    const mail = toggle('Stuur de gast een bericht', !!g.email, null, wait ? 'Een korte mail dat de plek op de wachtlijst is vervallen.' : 'Een korte mail dat de aanmelding niet is bevestigd.');
+    if (!g.email) mail.input.disabled = true;
+    const confirm = h('button', { class: 'btn btn-danger', type: 'button', onclick: () => finish(confirm, 'reject', mail.input.checked && !!g.email) }, wait ? 'Van de wachtlijst halen' : 'Aanvraag afwijzen');
+    m.setBody(h('div', { class: 'order guest' },
+      h('div', { class: 'order-top' }, h('div', null, h('p', { class: 'guest-name' }, g.name || 'Geen naam'), h('p', { class: 'muted' }, [g.job_title, g.company].filter(Boolean).join(' · '))), h('div', { class: 'row' }, statusBadges(g))),
+      open ? notice('info', wait ? 'Deze gast staat op de wachtlijst en heeft nog geen plek. Geef je een plek, dan wordt het een aanmelding, ook als het type vol is. Dat kost één tegoed.'
+        : 'Deze gast heeft een aanvraag gedaan en heeft nog geen bevestiging. Keur je de aanvraag goed, dan wordt het een aanmelding en krijgt de gast een bevestiging met QR-code. Dat kost één tegoed.')
+        : notice('info', 'Deze aanvraag is afgewezen. Wil je deze gast toch erbij hebben, meld hem dan aan met Direct aanmelden.'),
+      open && ctx.balance() === 0 ? notice('warn', 'Je tegoed is op. Goedkeuren lukt pas weer als je tegoed bijkoopt. ', h('a', { href: '#/tegoed', onclick: () => m.close() }, 'Tegoed kopen')) : null,
+      h('section', null, h('h3', null, 'Gegevens'),
+        h('dl', { class: 'answers' },
+          row('Naam', g.name), row('E-mailadres', g.email ? h('a', { href: 'mailto:' + g.email }, g.email) : null),
+          row('Bedrijf', g.company), row('Functie', g.job_title), row('Registratietype', g.type),
+          row(wait ? 'Op de wachtlijst sinds' : 'Aangevraagd op', g.registered_at ? fmtDate(g.registered_at) : ''))),
+      custom.length ? h('section', null, h('h3', null, 'Antwoorden'), h('dl', { class: 'answers' }, custom.map(([k, v]) => [h('dt', null, k), h('dd', null, answer(v))]))) : null,
+      !open ? null : rejecting
+        ? h('section', { class: 'g-reject' }, h('h3', null, wait ? 'Van de wachtlijst halen' : 'Aanvraag afwijzen'),
+          h('p', { class: 'muted' }, wait ? `${who} verliest de plek op de wachtlijst. Dit kun je niet terugdraaien.` : `${who} wordt niet aangemeld. Dit kun je niet terugdraaien.`),
+          h('div', { class: 'switches' }, mail),
+          h('div', { class: 'form-actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { rejecting = false; draw(); } }, 'Terug'), confirm))
+        : h('section', { class: 'order-actions' }, approve, reject)));
+  }
+  draw();
+}
+
 // ---------- export ----------
 const stamp = (iso) => { if (!iso) return ''; const dt = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return isNaN(dt) ? '' : `${p(dt.getDate())}-${p(dt.getMonth() + 1)}-${dt.getFullYear()} ${p(dt.getHours())}:${p(dt.getMinutes())}`; };
 // Alle gasten van het event, ongeacht zoekveld en filter.
@@ -621,12 +772,23 @@ export async function allGuests(eventId) {
 }
 async function exportCsv(e) {
   const all = await allGuests(e.id);
+  // Afgewezen aanvragen staan alleen onder hun eigen filter: die halen we er apart bij.
+  if (all.some(isRequest) || regSettings(S.evReg && S.evReg.reg).approval === true || regSettings(S.evReg && S.evReg.reg).waitlist === true) {
+    try {
+      for (let offset = 0; ; offset += 1000) {
+        const r = await rpc('entree_guests', { event_id: e.id, filter: 'rejected', limit: 1000, offset });
+        all.push(...(r.guests || []).filter((g) => g.request_id && g.status === 'rejected'));
+        if (offset + 1000 >= Number(r.total) || !(r.guests || []).length) break;
+      }
+    } catch (ex) { if (ex.code === 'session') throw ex; }
+  }
+  const req = all.some(isRequest);
   if (!all.length) { toast('Er zijn nog geen gasten om te exporteren.', 'err'); return; }
   const questions = [];
   all.forEach((g) => Object.keys(g.custom || {}).forEach((k) => { if (!questions.includes(k)) questions.push(k); }));
   const yn = (v) => (v == null ? '' : v ? 'Ja' : 'Nee');
-  const head = ['Naam', 'E-mail', 'Bedrijf', 'Functie', 'Registratietype', 'Status', 'Uitgenodigd op', 'Herinnerd op', 'Aangemeld op', 'Ingecheckt op', 'Aangemeld via', 'Op deelnemerslijst', 'Code', 'Badge geprint op', 'Testaanmelding', ...questions];
-  const rows = all.map((g) => [g.name, g.email, g.company, g.job_title, g.type, statusOf(g)[0], stamp(g.invited_at), stamp(g.reminded_at), stamp(g.registered_at), stamp(g.checked_in_at),
+  const head = ['Naam', 'E-mail', 'Bedrijf', 'Functie', 'Registratietype', 'Status', 'Uitgenodigd op', 'Herinnerd op', ...(req ? ['Aangevraagd op'] : []), 'Aangemeld op', 'Ingecheckt op', 'Aangemeld via', 'Op deelnemerslijst', 'Code', 'Badge geprint op', 'Testaanmelding', ...questions];
+  const rows = all.map((g) => [g.name, g.email, g.company, g.job_title, g.type, statusOf(g)[0], stamp(g.invited_at), stamp(g.reminded_at), ...(req ? [isRequest(g) ? stamp(g.registered_at) : ''] : []), isRequest(g) ? '' : stamp(g.registered_at), stamp(g.checked_in_at),
     g.order_id ? SOURCE[g.source] || g.source || '' : '', g.order_id ? yn(g.network) : '', g.code || '', stamp(g.badge_printed_at), g.is_test ? 'Ja' : '', ...questions.map((q) => answer((g.custom || {})[q]))]);
   csvDownload(`gasten-${e.slug}-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...rows]);
   toast(`${people(all.length)} geëxporteerd.`);

@@ -33,7 +33,8 @@
   // Zakelijk event: gasten melden zich aan in plaats van tickets te kopen.
   var REG = false;
   var uToken = (function () { var v = (params.get('u') || '').trim(); return /^[A-Za-z0-9_-]{8,120}$/.test(v) ? v : ''; })();
-  var inviteState = '';     // '', 'invited', 'declined' of 'registered'
+  var inviteState = '';     // '', 'invited', 'declined', 'registered' of 'pending'
+  var pendingDone = '';     // zojuist verstuurd: 'approval' (aanvraag) of 'waitlist' (wachtlijst)
   var reopen = false;       // afgemeld via de uitnodiging, maar wil zich toch aanmelden
   var prefilled = false;
   var askDecline = params.get('afmelden') === '1'; // link 'Ik kan er niet bij zijn' uit de uitnodigingsmail: eerst bevestigen
@@ -99,7 +100,17 @@
       e_missing_company: 'Vul je bedrijf in.', e_missing_job_title: 'Vul je functie in.',
       e_already_registered: 'Dit e-mailadres is al aangemeld. De link naar je aanmelding staat in je bevestigingsmail.',
       e_no_credits: 'Aanmelden is tijdelijk gesloten. Neem contact op met de organisator.',
-      e_reg_closed: 'Aanmelden is gesloten.', e_one_per_registration: 'Je kunt per aanmelding één persoon aanmelden.'
+      e_reg_closed: 'Aanmelden is gesloten.', e_one_per_registration: 'Je kunt per aanmelding één persoon aanmelden.',
+      e_already_requested: 'Met dit e-mailadres is al een aanvraag gedaan of sta je al op de wachtlijst. Je krijgt een mail zodra er nieuws is.',
+      fullWaitlist: 'Vol, wachtlijst', orderRequest: 'Aanvraag versturen', orderWaitlist: 'Zet mij op de wachtlijst',
+      approvalNote: '{org} bevestigt je aanmelding eerst. Daarna krijg je een mail met je QR-code voor de ingang.',
+      waitlistNote: 'Er is op dit moment geen plek. Je komt op de wachtlijst en krijgt een mail zodra er een plek voor je is.',
+      requestDoneTitle: 'Je aanvraag is binnen',
+      requestDoneText: '{org} bekijkt je aanvraag. Er is een mail naar je onderweg als ontvangstbewijs. Na de bevestiging krijg je een tweede mail met je QR-code voor de ingang.',
+      waitlistDoneTitle: 'Je staat op de wachtlijst',
+      waitlistDoneText: 'Je hebt nog geen plek. Komt er een plek vrij, dan krijg je een mail met je bevestiging en je QR-code. Er is nu een mail naar je onderweg waarin staat dat je op de wachtlijst staat.',
+      pendingTitle: 'Je aanvraag is in behandeling',
+      pendingText: 'Je hebt je al opgegeven. Je hoeft niets te doen: je krijgt een mail zodra je aanmelding is bevestigd of er een plek voor je is.'
     },
     en: {
       loading: 'Loading shop', tickets: 'Tickets', yourOrder: 'Your order', codeLabel: 'Discount code', apply: 'Apply',
@@ -160,7 +171,17 @@
       e_missing_company: 'Please enter your company.', e_missing_job_title: 'Please enter your job title.',
       e_already_registered: 'This email address is already registered. The link to your registration is in your confirmation email.',
       e_no_credits: 'Registration is temporarily closed. Please contact the organiser.',
-      e_reg_closed: 'Registration is closed.', e_one_per_registration: 'You can register one person per registration.'
+      e_reg_closed: 'Registration is closed.', e_one_per_registration: 'You can register one person per registration.',
+      e_already_requested: 'This email address already has a request pending or is already on the waiting list. You will get an email as soon as there is news.',
+      fullWaitlist: 'Full, waiting list', orderRequest: 'Send request', orderWaitlist: 'Put me on the waiting list',
+      approvalNote: '{org} confirms your registration first. After that you get an email with your QR code for the entrance.',
+      waitlistNote: 'There are no places left right now. You join the waiting list and get an email as soon as there is a place for you.',
+      requestDoneTitle: 'We have received your request',
+      requestDoneText: '{org} is reviewing your request. An email is on its way to you as a receipt. Once you are confirmed, you get a second email with your QR code for the entrance.',
+      waitlistDoneTitle: 'You are on the waiting list',
+      waitlistDoneText: 'You do not have a place yet. If one becomes available, you get an email with your confirmation and your QR code. An email is on its way to you now, saying that you are on the waiting list.',
+      pendingTitle: 'Your request is being reviewed',
+      pendingText: 'You have already signed up. There is nothing you need to do: you get an email as soon as your registration is confirmed or a place becomes available.'
     }
   };
   function t(key, vars) {
@@ -273,7 +294,7 @@
 
   function typeBadge(tp) {
     var shop = data.shop || {};
-    if (tp.state === 'sold_out') return el('span', 'badge bad', t('soldOut'));
+    if (tp.state === 'sold_out') return waitPick(tp) ? el('span', 'badge warn', t('fullWaitlist')) : el('span', 'badge bad', t('soldOut'));
     if (tp.state === 'coming_soon') {
       var w = T.shortMoment(tp.sale_starts_at, lang);
       return el('span', 'badge', w ? t('saleStarts', { when: w }) : t('comingSoon'));
@@ -462,8 +483,13 @@
   }
 
   // ---------- registratie (zakelijk event) ----------
-  function canPick(tp) { return tp.state === 'available' && tp.max_per_order >= Math.max(1, tp.min_per_order || 1); }
+  // Vol, maar met de wachtlijst aan toch te kiezen. Alleen gratis types: een betaald type loopt via de betaling.
+  function waitPick(tp) { return REG && !!data.reg && data.reg.waitlist === true && tp.state === 'sold_out' && !tp.price_cents; }
+  // Bij een vol type geeft de server max_per_order 0 terug; voor de wachtlijst telt dat niet.
+  function canPick(tp) { return waitPick(tp) || (tp.state === 'available' && tp.max_per_order >= Math.max(1, tp.min_per_order || 1)); }
+  function pickedType() { return (data.types || []).filter(function (tp) { return qty[tp.id]; })[0] || null; }
   function allFree() { return (data.types || []).every(function (tp) { return !tp.price_cents; }); }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
   function orgName() { return (data.event && data.event.organizer) || t('theOrganizer'); }
 
   // Eén type is vanzelf gekozen; bij meer types kies je er precies één.
@@ -557,12 +583,15 @@
     var pn = $('pay-none');
     pn.hidden = !blocked; pn.className = 'msg err'; pn.textContent = blocked ? t('payNone') : '';
     var btn = $('submit');
+    // Wachtlijst (het gekozen type is vol) of eerst goedkeuren (gratis keuze): de gast doet een aanvraag in plaats van een aanmelding.
+    var pick = pickedType(), reg = data.reg || {};
+    var mode = pick && waitPick(pick) ? 'waitlist' : reg.approval === true && tt.total === 0 && (pick ? !pick.price_cents : free) ? 'approval' : '';
     if (!busy) {
       btn.disabled = blocked;
-      btn.textContent = demo ? t('orderTest') : tt.total > 0 ? t('orderPay') + ' · ' + T.euro(tt.total) : t('order');
+      btn.textContent = mode === 'waitlist' ? t('orderWaitlist') : mode === 'approval' ? t('orderRequest') : demo ? t('orderTest') : tt.total > 0 ? t('orderPay') + ' · ' + T.euro(tt.total) : t('order');
     }
-    $('paynote').textContent = demo ? t('testNote') : tt.total > 0 ? t('payNote') : t('freeNote');
-    var ic = $('paynote-icon'); ic.textContent = ''; ic.appendChild(T.icon(tt.total > 0 && !demo ? 'lock' : 'check'));
+    $('paynote').textContent = mode === 'waitlist' ? t('waitlistNote') : mode === 'approval' ? t('approvalNote', { org: cap(orgName()) }) : demo ? t('testNote') : tt.total > 0 ? t('payNote') : t('freeNote');
+    var ic = $('paynote-icon'); ic.textContent = ''; ic.appendChild(T.icon(mode ? 'clock' : tt.total > 0 && !demo ? 'lock' : 'check'));
     $('decline-row').hidden = inviteState !== 'invited';
 
     // kortingscode: alleen zinvol als er iets te betalen valt
@@ -576,7 +605,7 @@
     else { cm.className = 'fielderr'; cm.style.marginTop = ''; cm.textContent = codeError; }
 
     // balk onderaan op mobiel: altijd een knop naar het formulier
-    var bar = $('stickybar'), many = (data.types || []).length > 1, pick = (data.types || []).filter(function (tp) { return qty[tp.id]; })[0];
+    var bar = $('stickybar'), many = (data.types || []).length > 1;
     bar.dataset.has = none ? '' : '1';
     $('sticky-count').textContent = many && pick ? pick.name : '';
     $('sticky-total').textContent = tt.total > 0 ? T.euro(tt.total) : '';
@@ -612,7 +641,14 @@
   function regNotice() {
     var reg = data.reg || {}, closed = reg.closed === 'credits' || reg.closed === 'deadline' ? reg.closed : '';
     var title = '', text = '', acts = [];
-    if (inviteState === 'registered') {
+    if (pendingDone) {
+      title = t(pendingDone === 'waitlist' ? 'waitlistDoneTitle' : 'requestDoneTitle');
+      text = t(pendingDone === 'waitlist' ? 'waitlistDoneText' : 'requestDoneText', { org: cap(orgName()) });
+      closed = '';
+    } else if (inviteState === 'pending') {
+      title = t('pendingTitle'); text = t('pendingText');
+      closed = '';
+    } else if (inviteState === 'registered') {
       title = t('registeredTitle'); text = t('registeredText');
       var tok = data.invite && data.invite.order_token;
       if (typeof tok === 'string' && /^[0-9a-f]{32,80}$/.test(tok)) {
@@ -696,7 +732,7 @@
       codeError = '';
       REG = d.kind === 'registratie';
       var inv = REG && d.invite && typeof d.invite === 'object' ? d.invite : null;
-      inviteState = inv && /^(invited|declined|registered)$/.test(inv.status || '') ? inv.status : '';
+      inviteState = inv && /^(invited|declined|registered|pending)$/.test(inv.status || '') ? inv.status : '';
       if (inv && !prefilled) {
         prefilled = true;
         [['name', inv.name], ['email', inv.email], ['company', inv.company], ['job_title', inv.job_title]].forEach(function (f) {
@@ -822,6 +858,8 @@
       body.network = !$('network-wrap').hidden && $('network').checked;
       body.linkedin = $('linkedin-wrap').hidden ? '' : T.linkedinUrl($('linkedin').value);
       if (uToken) body.u = uToken;
+      var chosen = pickedType();
+      if (chosen && waitPick(chosen)) body.waitlist = true;
     }
 
     var btn = $('submit');
@@ -834,6 +872,13 @@
     T.api('order', {}, body).then(function (r) {
       var d = r.data || {};
       var url = T.linkUrl(d.checkout_url);
+      // Aanvraag of wachtlijst: er is nog geen aanmelding, dus geen doorsturen. De eindstaat staat op de pagina zelf.
+      if (REG && r.ok && d.ok && !url && (d.pending === 'approval' || d.pending === 'waitlist')) {
+        pendingDone = d.pending; busy = false;
+        renderAll();
+        try { window.scrollTo(0, 0); $('notice-title').focus(); } catch (e) {}
+        return;
+      }
       if (r.ok && d.ok && url) { goTo(url); setTimeout(done, 6000); return; }
       var code = String(d.code || '');
       msg.textContent = (REG && DICT.nl['e_' + code] ? t('e_' + code) : '') || d.error || t('errGeneric');
