@@ -1,12 +1,12 @@
 // Voorbeeldmodus ("klantweergave"): het echte dashboard met verzonnen gegevens.
-// Aan met ?voorbeeld=nieuw|actief|inloggen|aanmelden op de dashboard-URL. In deze modus
+// Aan met ?voorbeeld=nieuw|actief|zakelijk|inloggen|aanmelden op de dashboard-URL. In deze modus
 // gaat er geen enkel verzoek naar de server en blijft de echte sessie onaangeroerd:
 // api.js stuurt alle aanroepen naar dit bestand, dat antwoordt uit gegevens in het geheugen.
 // Alle cijfers (omzet, tellers, saldo) worden uit dezelfde lijst bestellingen berekend,
 // met dezelfde regels als de server, zodat ze onderling altijd kloppen.
 // Na herladen is alles weer zoals het begon.
 
-const WAARDEN = ['nieuw', 'actief', 'inloggen', 'aanmelden'];
+const WAARDEN = ['nieuw', 'actief', 'zakelijk', 'inloggen', 'aanmelden'];
 let gekozen = null;
 try { gekozen = new URLSearchParams(location.search).get('voorbeeld'); } catch { /* geen adres: gewone modus */ }
 export const VOORBEELD = WAARDEN.includes(gekozen) ? gekozen : null;
@@ -49,7 +49,7 @@ const HEX = '0123456789abcdef', CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let db = null;
 let sessieMail = VOORBEELD_EMAIL;
 function data() {
-  if (!db) db = VOORBEELD === 'actief' ? bouwActief() : bouwNieuw('Stichting Zomerfeest');
+  if (!db) db = VOORBEELD === 'actief' ? bouwActief() : VOORBEELD === 'zakelijk' ? bouwZakelijk() : bouwNieuw('Stichting Zomerfeest');
   return db;
 }
 
@@ -59,6 +59,9 @@ function leeg(orgNaam) {
     payments: { payout_mode: 'own', has_key: false, key_mode: null, iban: '', holder: '' },
     fee_cents: 100,
     events: [], types: [], codes: [], scan_links: [], orders: [], links: [], payouts: [],
+    // Zakelijke events: soort en instellingen per event, de uitnodigingslijst en het tegoed (elke wijziging is een regel).
+    kinds: {}, regs: {}, invites: [], mailings: [],
+    credits: { ledger: [{ created_at: iso(Date.now() - 40 * DAG), delta: GRATIS, reason: 'admin', label: `${GRATIS} gratis aanmeldingen bij je account` }], purchases: [] },
   };
 }
 function nieuwEvent(d, velden) {
@@ -223,6 +226,158 @@ function bouwActief() {
   d.types.push({ id: 'vb-type-bios', event_id: ev2.id, name: 'Regulier', description: 'Toegang voor één persoon.', price_cents: 1250, capacity: 150, min_per_order: 1, max_per_order: 10, admits: 1, hidden: false, vat_rate: 9,
     valid_label: '', active: true, sort: 1, sale_starts_at: null, sale_ends_at: null });
   return d;
+}
+
+// Een zakelijke klant: een event waar gasten zich aanmelden, met een uitnodigingslijst van veertig mensen
+// in alle statussen. Het event is vandaag, zodat de eerste gasten al zijn ingecheckt.
+const BEDRIJVEN = ['Bouwgroep Noord', 'Van Dijk Installatietechniek', 'Gemeente Voorbeeldstad', 'Studio Kade', 'Hofman & Partners', 'Woonstichting De Linde', 'Ingenieursbureau Delta',
+  'Groenrijk Advies', 'Meridiaan Architecten', 'Stadsregio Oost', 'Kozijn & Co', 'Betonwerk Midden', 'Lumen Energie', 'Hogeschool Voorbeeldstad'];
+const FUNCTIES = ['Projectleider', 'Directeur', 'Adviseur duurzaamheid', 'Architect', 'Inkoper', 'Beleidsmedewerker', 'Werkvoorbereider', 'Accountmanager', 'Programmamanager', 'Constructeur', 'Docent bouwkunde', 'Bestuurder'];
+const VRAAG_SESSIE = 'Welke sessie wil je volgen?', SESSIES = ['Houtbouw in de praktijk', 'Hergebruik van beton', 'Materialenpaspoort'];
+function bouwZakelijk() {
+  const r = reeks(20261129);
+  const nu = Date.now(), vandaag = middernacht(nu);
+  const d = leeg('Platform Circulair Bouwen');
+  d.org.contact_email = 'info@example.com';
+  const start = vandaag + 13 * UUR;
+  const ev = nieuwEvent(d, {
+    id: 'vb-event-kennisdag', name: 'Kennisdag Circulair Bouwen', starts_at: iso(start), ends_at: iso(start + 5 * UUR), location: 'De Fabriek, Havenkade 12, Voorbeeldstad',
+    description: 'Een middag met drie praktijksessies over circulair bouwen, afgesloten met een borrel.', capacity: 180, shop_live: true, created_at: iso(vandaag - 24 * DAG + 10 * UUR),
+    shop: {
+      brand: { primary: '#1d5c4d', bg: '#f6f4ee', surface: '#ffffff', text: '#1f2a27', font_heading: 'Barlow Condensed', font_body: 'Barlow', radius: 4, logo_url: LOGO.replace('%23c8553d', '%231d5c4d'), layout: 'list' },
+      intro: 'Meld je aan voor de Kennisdag. Deelname is gratis, het aantal plekken is beperkt.',
+      ticket_note: 'Neem je QR-code mee. Bij de balie ligt je badge klaar.', website_url: 'https://example.com', contact_email: 'info@example.com', lang: 'nl', show_remaining: false,
+      fields: [{ key: 'vdieet', label: VRAAG_DIEET, type: 'text', required: false, options: [] }, { key: 'vsessie', label: VRAAG_SESSIE, type: 'select', required: true, options: SESSIES.slice() }],
+    },
+  });
+  d.kinds[ev.id] = 'registratie';
+  d.regs[ev.id] = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: iso(start - 2 * UUR), welcome: 'Parkeren kan gratis op het terrein van De Fabriek. De inloop begint om 12:30 uur.',
+    badge: { format: 'a6', show_company: true, show_job: true, show_type: true, show_qr: true, accent: 'type' } };
+  const soort = (id, name, capacity, description) => {
+    const t = { id, event_id: ev.id, name, description, price_cents: 0, capacity, min_per_order: 1, max_per_order: 1, admits: 1, hidden: false, vat_rate: 21, valid_label: '', active: true, sort: d.types.length + 1, sale_starts_at: null, sale_ends_at: null };
+    d.types.push(t); return t;
+  };
+  const deelnemer = soort('vb-type-deelnemer', 'Deelnemer', 150, 'Voor relaties, leden en andere belangstellenden.');
+  const spreker = soort('vb-type-spreker', 'Spreker', 12, 'Voor sprekers en sessieleiders.');
+  const pers = soort('vb-type-pers', 'Pers', 10, 'Voor journalisten en vakmedia.');
+  d.scan_links.push({ id: 'vb-scan-balie', event_id: ev.id, label: 'Balie entree', token: tekens(r, 24, HEX), active: true, last_used_at: iso(nu - 4 * 60000) });
+
+  // Eén aankoop: een bundel van 25, twee weken geleden online betaald.
+  const koop = vandaag - 12 * DAG + 11.3 * UUR;
+  d.credits.purchases.push({ id: nieuwId('aankoop'), bundle: 'b25', credits: 25, amount_cents: 2375, vat_cents: 499, total_cents: 2874, status: 'paid', created_at: iso(koop), invoice_no: `ACT-${new Date(koop).getFullYear()}-0412` });
+  d.credits.ledger.push({ created_at: iso(koop + 60000), delta: 25, reason: 'purchase', label: 'Bundel van 25 aanmeldingen' });
+
+  // Veertig mensen: 14 aangemeld, 6 ingecheckt, 8 uitgenodigd, 4 afgemeld, 5 nog niet uitgenodigd, 3 geannuleerd.
+  const STATUS = [].concat(Array(14).fill('registered'), Array(6).fill('checked_in'), Array(8).fill('invited'), Array(4).fill('declined'), Array(5).fill('new'), Array(3).fill('cancelled'));
+  const zonderUitnodiging = new Set([3, 9, 12, 17]);   // meldden zich aan via de algemene link
+  STATUS.forEach((status, i) => {
+    const naam = `${VOORNAMEN[i % VOORNAMEN.length]} ${ACHTERNAMEN[(i * 7 + 3 + Math.floor(i / VOORNAMEN.length) * 5) % ACHTERNAMEN.length]}`;
+    const mens = { name: naam, email: slugify(naam).replace(/-/g, '.') + '@example.com', company: BEDRIJVEN[(i * 5 + 2) % BEDRIJVEN.length], job_title: i % 9 === 4 ? '' : FUNCTIES[(i * 3 + 1) % FUNCTIES.length] };
+    const type = i === 1 || i === 15 ? spreker : i === 6 ? pers : deelnemer;
+    const uitgenodigd = vandaag - (20 - (i % 4)) * DAG + (9 + r() * 6) * UUR;
+    let inv = null;
+    if (!zonderUitnodiging.has(i)) {
+      inv = { id: nieuwId('uitn'), event_id: ev.id, ...mens, status: 'new', invited_at: null, reminded_at: null, order_id: null, created_at: iso(vandaag - 22 * DAG + 14 * UUR) };
+      if (status !== 'new') inv.invited_at = iso(uitgenodigd);
+      if (status === 'invited') { inv.status = 'invited'; if (i % 2 === 0) inv.reminded_at = iso(vandaag - 5 * DAG + 9.5 * UUR); }
+      if (status === 'declined') inv.status = 'declined';
+      d.invites.push(inv);
+    }
+    if (!['registered', 'checked_in', 'cancelled'].includes(status)) return;
+    const wanneer = Math.min(nu - 3 * UUR, (inv ? uitgenodigd : vandaag - 15 * DAG) + (0.2 + r() * 9) * DAG);
+    const custom = { [VRAAG_SESSIE]: SESSIES[i % SESSIES.length] };
+    if (i % 5 === 2) custom[VRAAG_DIEET] = DIEET[i % DIEET.length];
+    const o = {
+      id: nieuwId('order'), event_id: ev.id, order_token: tekens(r, 32, HEX), status: 'paid', is_test: false, buyer_name: mens.name, buyer_email: mens.email,
+      discount_cents: 0, fee_cents: 0, total_cents: 0, discount_code: null, created_at: iso(wanneer), paid_at: iso(wanneer), refunded_at: null, custom,
+      source: inv ? (i === 5 ? 'manual' : 'shop') : i === 9 ? 'embed' : i === 17 ? 'door' : 'shop', tracking_code: null, mail_sent_at: iso(wanneer + 4000), payout_id: null, refund_payout_id: null,
+      items: [{ type_id: type.id, name: type.name, qty: 1, unit_price_cents: 0 }],
+      tickets: [{ id: nieuwId('ticket'), code: tekens(r, 12, CODE), status: 'valid', holder_name: mens.name, used_at: null, type_id: type.id, badge_printed_at: null }],
+      company: mens.company, job_title: mens.job_title, network: i % 4 !== 3, invite_id: inv ? inv.id : null, reg_cancelled: false,
+    };
+    d.orders.push(o);
+    d.credits.ledger.push({ created_at: o.paid_at, delta: -1, reason: 'registration', label: `${mens.name} · ${ev.name}` });
+    if (inv) { inv.status = 'registered'; inv.order_id = o.id; }
+    const t = o.tickets[0];
+    if (status === 'checked_in') { t.status = 'used'; t.used_at = iso(nu - (6 + i * 4 + r() * 3) * 60000); t.badge_printed_at = t.used_at; if (o.source === 'door') { o.created_at = o.paid_at = t.used_at; } }
+    else if (status === 'registered' && i % 3 === 0) t.badge_printed_at = iso(vandaag - DAG + 16 * UUR);
+    if (status === 'cancelled') {
+      const weg = Math.min(nu - UUR, wanneer + (1 + r() * 3) * DAG);
+      o.status = 'refunded'; o.refunded_at = iso(weg); o.reg_cancelled = true; t.status = 'void';
+      d.credits.ledger.push({ created_at: iso(weg), delta: 1, reason: 'cancel', label: `${mens.name} · ${ev.name}` });
+    }
+  });
+  // De testaanmelding van de organisator zelf: kost geen tegoed.
+  d.orders.push({ id: nieuwId('order'), event_id: ev.id, order_token: tekens(r, 32, HEX), status: 'paid', is_test: true, buyer_name: 'Test Aanmelding', buyer_email: VOORBEELD_EMAIL,
+    discount_cents: 0, fee_cents: 0, total_cents: 0, discount_code: null, created_at: iso(vandaag - 23 * DAG + 15 * UUR), paid_at: iso(vandaag - 23 * DAG + 15 * UUR), refunded_at: null, custom: { [VRAAG_SESSIE]: SESSIES[0] },
+    source: 'shop', tracking_code: null, mail_sent_at: iso(vandaag - 23 * DAG + 15 * UUR), payout_id: null, refund_payout_id: null, items: [{ type_id: deelnemer.id, name: deelnemer.name, qty: 1, unit_price_cents: 0 }],
+    tickets: [{ id: nieuwId('ticket'), code: tekens(r, 12, CODE), status: 'valid', holder_name: 'Test Aanmelding', used_at: null, type_id: deelnemer.id, badge_printed_at: null }],
+    company: 'Platform Circulair Bouwen', job_title: '', network: false, invite_id: null, reg_cancelled: false });
+
+  // Tweede event: een gewone ticketshop als concept, zodat je beide soorten naast elkaar ziet.
+  const borrel = zaterdag(0, 16, 16, 20);
+  const ev2 = nieuwEvent(d, { id: 'vb-event-nieuwjaar', name: 'Nieuwjaarsdiner voor leden', starts_at: iso(borrel), ends_at: null, location: 'De Fabriek, Havenkade 12, Voorbeeldstad', description: '', created_at: iso(vandaag - 2 * DAG + 15 * UUR) });
+  d.types.push({ id: 'vb-type-diner', event_id: ev2.id, name: 'Diner', description: 'Driegangendiner met wijn.', price_cents: 6500, capacity: 80, min_per_order: 1, max_per_order: 4, admits: 1, hidden: false, vat_rate: 9,
+    valid_label: '', active: true, sort: 1, sale_starts_at: null, sale_ends_at: null });
+  d.credits.ledger.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  return d;
+}
+
+// ---------- zakelijke events: afgeleide gegevens ----------
+const GRATIS = 25;
+const BUNDELS = [{ id: 'b25', credits: 25, price_cents: 2375 }, { id: 'b100', credits: 100, price_cents: 8900 }, { id: 'b500', credits: 500, price_cents: 39500 }, { id: 'b2000', credits: 2000, price_cents: 119000 }];
+const REG_BASIS = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: null, welcome: '', badge: { format: 'a6', show_company: true, show_job: true, show_type: true, show_qr: true, accent: 'brand' } };
+const MAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+const soortVan = (d, id) => (d.kinds[id] === 'registratie' ? 'registratie' : 'tickets');
+const regVan = (d, id) => kopie(d.regs[id] || REG_BASIS);
+const tegoed = (d) => d.credits.ledger.reduce((s, x) => s + x.delta, 0);
+const isAanmelding = (o) => o.status === 'paid' || o.reg_cancelled;
+// De gastenlijst: elke aanmelding is een regel, plus iedereen op de uitnodigingslijst zonder aanmelding.
+function gastenVan(d, e) {
+  const typeNaam = (id) => (d.types.find((t) => t.id === id) || {}).name || '';
+  const uit = [];
+  for (const o of d.orders) {
+    if (o.event_id !== e.id || !isAanmelding(o)) continue;
+    const t = o.tickets[0] || {}, inv = o.invite_id ? d.invites.find((x) => x.id === o.invite_id) : null;
+    uit.push({ key: 'o-' + o.id, invite_id: o.invite_id || null, order_id: o.id, ticket_id: t.id || null, name: o.buyer_name, email: o.buyer_email, company: o.company || '', job_title: o.job_title || '', type: typeNaam(t.type_id),
+      status: o.reg_cancelled ? 'cancelled' : t.status === 'used' ? 'checked_in' : 'registered', invited_at: inv ? inv.invited_at : null, reminded_at: inv ? inv.reminded_at : null, registered_at: o.paid_at, checked_in_at: t.used_at || null,
+      source: o.source, network: !!o.network, custom: o.custom || {}, code: t.code || null, order_token: o.order_token, badge_printed_at: t.badge_printed_at || null, is_test: !!o.is_test });
+  }
+  for (const i of d.invites) {
+    if (i.event_id !== e.id || (i.order_id && d.orders.some((o) => o.id === i.order_id && !o.reg_cancelled))) continue;
+    if (i.order_id) continue;   // de geannuleerde aanmelding staat al in de lijst
+    uit.push({ key: 'i-' + i.id, invite_id: i.id, order_id: null, ticket_id: null, name: i.name, email: i.email, company: i.company || '', job_title: i.job_title || '', type: '', status: i.status, invited_at: i.invited_at, reminded_at: i.reminded_at,
+      registered_at: null, checked_in_at: null, source: null, network: false, custom: {}, code: null, order_token: null, badge_printed_at: null, is_test: false });
+  }
+  return uit.sort((a, b) => String(a.name).localeCompare(String(b.name), 'nl', { sensitivity: 'base' }));
+}
+function regStats(d, e) {
+  const g = gastenVan(d, e).filter((x) => !x.is_test), inv = d.invites.filter((i) => i.event_id === e.id);
+  const n = (s) => g.filter((x) => x.status === s).length;
+  return { listed: inv.length, invited: inv.filter((i) => i.invited_at).length, registered: n('registered') + n('checked_in'), declined: n('declined'), cancelled: n('cancelled'), checked_in: n('checked_in'), no_response: n('invited') };
+}
+function ticketVan(d, id) { for (const o of d.orders) { const t = o.tickets.find((x) => x.id === id); if (t) return t; } return null; }
+function meldAan(d, e, p, bron) {
+  const naam = String(p.name || '').trim().slice(0, 120), mail = String(p.email || '').trim().toLowerCase();
+  if (naam.length < 2) throw new Fout('bad_name');
+  if (mail ? !MAIL_OK.test(mail) : p.mail) throw new Fout('bad_email');
+  const actief = d.types.filter((t) => t.event_id === e.id && t.active);
+  const type = (p.ticket_type_id && actief.find((t) => t.id === p.ticket_type_id)) || actief[0];
+  if (!type) throw new Fout('sold_out');
+  if (type.capacity != null && verkocht(d, type.id) >= type.capacity) throw new Fout('sold_out');
+  if (mail && d.orders.some((o) => o.event_id === e.id && o.status === 'paid' && !o.is_test && o.buyer_email === mail)) throw new Fout('already_registered');
+  if (type.price_cents === 0 && tegoed(d) <= 0) throw new Fout('no_credits');
+  const inv = p.invite_id ? d.invites.find((i) => i.id === p.invite_id && i.event_id === e.id) : null;
+  const nu = iso(Date.now());
+  const o = { id: nieuwId('order'), event_id: e.id, order_token: tekens(Math.random, 32, HEX), status: 'paid', is_test: false, buyer_name: naam, buyer_email: mail, discount_cents: 0, fee_cents: 0, total_cents: 0, discount_code: null,
+    created_at: nu, paid_at: nu, refunded_at: null, custom: {}, source: bron, tracking_code: null, mail_sent_at: p.mail ? nu : null, payout_id: null, refund_payout_id: null,
+    items: [{ type_id: type.id, name: type.name, qty: 1, unit_price_cents: 0 }],
+    tickets: [{ id: nieuwId('ticket'), code: tekens(Math.random, 12, CODE), status: 'valid', holder_name: naam, used_at: null, type_id: type.id, badge_printed_at: null }],
+    company: String(p.company || '').trim().slice(0, 120), job_title: String(p.job_title || '').trim().slice(0, 120), network: false, invite_id: inv ? inv.id : null, reg_cancelled: false };
+  d.orders.push(o);
+  if (inv) { inv.status = 'registered'; inv.order_id = o.id; }
+  if (type.price_cents === 0) d.credits.ledger.push({ created_at: nu, delta: -1, reason: 'registration', label: `${naam} · ${e.name}` });
+  return o;
 }
 
 // ---------- afgeleide cijfers (zelfde regels als de server) ----------
@@ -464,6 +619,95 @@ const RPC = {
     else { if (!label) throw new Fout('name_required'); l.label = label; }
     return { ok: true, id: l.id, code: l.code };
   },
+  // ----- zakelijke events -----
+  entree_reg_state(d) {
+    const kinds = {};
+    d.events.forEach((e) => { kinds[e.id] = soortVan(d, e.id); });
+    return { credits: { balance: tegoed(d), free: GRATIS }, kinds, bundles: kopie(BUNDELS), vat_rate: 21 };
+  },
+  entree_reg_save(d, p) {
+    const e = eigenEvent(d, p.event_id);
+    if (p.kind && p.kind !== soortVan(d, e.id)) {
+      if (!['tickets', 'registratie'].includes(p.kind)) throw new Fout('bad_value');
+      if (d.orders.some((o) => o.event_id === e.id && !o.is_test && o.status === 'paid')) throw new Fout('has_orders');
+      d.kinds[e.id] = p.kind;
+      if (p.kind === 'registratie' && !d.types.some((t) => t.event_id === e.id)) {
+        d.types.push({ id: nieuwId('type'), event_id: e.id, name: 'Deelnemer', description: '', price_cents: 0, capacity: null, min_per_order: 1, max_per_order: 1, admits: 1, hidden: false, vat_rate: 21, valid_label: '',
+          active: true, sort: 1, sale_starts_at: null, sale_ends_at: null });
+      }
+    }
+    if (p.reg && typeof p.reg === 'object') d.regs[e.id] = kopie(p.reg);
+    return { ok: true, kind: soortVan(d, e.id), reg: regVan(d, e.id) };
+  },
+  entree_reg_get(d, p) {
+    const e = eigenEvent(d, p.event_id);
+    return { kind: soortVan(d, e.id), reg: regVan(d, e.id), stats: regStats(d, e), credits: { balance: tegoed(d) } };
+  },
+  entree_guests(d, p) {
+    const e = eigenEvent(d, p.event_id);
+    const q = String(p.q || '').trim().toLowerCase(), f = p.filter || 'all';
+    const limit = Math.min(Number(p.limit) || 50, 5000), offset = Math.max(Number(p.offset) || 0, 0);
+    const past = { all: () => true, registered: (g) => g.status === 'registered' || g.status === 'checked_in', checked_in: (g) => g.status === 'checked_in', not_checked_in: (g) => g.status === 'registered',
+      invited: (g) => g.status === 'invited', new: (g) => g.status === 'new', declined: (g) => g.status === 'declined', cancelled: (g) => g.status === 'cancelled' }[f] || (() => true);
+    const lijst = gastenVan(d, e).filter((g) => past(g) && (!q || [g.name, g.email, g.company, g.job_title, g.code].some((v) => String(v || '').toLowerCase().includes(q))));
+    return { total: lijst.length, guests: lijst.slice(offset, offset + limit) };
+  },
+  entree_invite_save(d, p) {
+    const a = p.action || 'add';
+    if (a === 'add') {
+      const e = eigenEvent(d, p.event_id);
+      const nieuw = Array.isArray(p.guests) ? p.guests : [];
+      if (nieuw.length > 2000) throw new Fout('too_many');
+      let added = 0, skipped = 0;
+      for (const g of nieuw) {
+        const mail = String((g && g.email) || '').trim().toLowerCase();
+        const dubbel = d.invites.some((i) => i.event_id === e.id && i.email === mail) || d.orders.some((o) => o.event_id === e.id && o.status === 'paid' && !o.is_test && o.buyer_email === mail);
+        if (!MAIL_OK.test(mail) || dubbel) { skipped++; continue; }
+        d.invites.push({ id: nieuwId('uitn'), event_id: e.id, name: String(g.name || '').trim().slice(0, 120), email: mail, company: String(g.company || '').trim().slice(0, 120), job_title: String(g.job_title || '').trim().slice(0, 120),
+          status: 'new', invited_at: null, reminded_at: null, order_id: null, created_at: iso(Date.now()) });
+        added++;
+      }
+      return { ok: true, added, skipped };
+    }
+    const i = d.invites.find((x) => x.id === p.id);
+    if (!i) throw new Fout('forbidden');
+    if (a === 'delete') {
+      if (i.order_id && d.orders.some((o) => o.id === i.order_id && !o.reg_cancelled)) throw new Fout('already_registered');
+      d.invites = d.invites.filter((x) => x !== i);
+      return { ok: true };
+    }
+    if ('email' in p) { const mail = String(p.email || '').trim().toLowerCase(); if (!MAIL_OK.test(mail)) throw new Fout('bad_email'); i.email = mail; }
+    for (const k of ['name', 'company', 'job_title']) if (k in p) i[k] = String(p[k] || '').trim().slice(0, 120);
+    return { ok: true };
+  },
+  entree_guest_update(d, p) {
+    const o = d.orders.find((x) => x.id === p.order_id);
+    if (!o) throw new Fout('forbidden');
+    if ('email' in p) { const mail = String(p.email || '').trim().toLowerCase(); if (mail && !MAIL_OK.test(mail)) throw new Fout('bad_email'); o.buyer_email = mail; }
+    if ('name' in p) { const naam = String(p.name || '').trim().slice(0, 120); if (naam.length < 2) throw new Fout('bad_name'); o.buyer_name = naam; o.tickets.forEach((t) => { t.holder_name = naam; }); }
+    for (const k of ['company', 'job_title']) if (k in p) o[k] = String(p[k] || '').trim().slice(0, 120);
+    return { ok: true };
+  },
+  entree_guest_cancel(d, p) {
+    const o = d.orders.find((x) => x.id === p.order_id);
+    if (!o || o.reg_cancelled || o.status !== 'paid') throw new Fout('forbidden');
+    const e = eigenEvent(d, o.event_id), nu = iso(Date.now());
+    o.status = 'refunded'; o.refunded_at = nu; o.reg_cancelled = true;
+    o.tickets.forEach((t) => { t.status = 'void'; });
+    if (!o.is_test && o.total_cents === 0) d.credits.ledger.push({ created_at: nu, delta: 1, reason: 'cancel', label: `${o.buyer_name} · ${e.name}` });
+    return { ok: true };
+  },
+  entree_badge_printed(d, p) {
+    const nu = iso(Date.now());
+    (Array.isArray(p.ticket_ids) ? p.ticket_ids : []).forEach((id) => { const t = ticketVan(d, id); if (t) t.badge_printed_at = nu; });
+    return { ok: true };
+  },
+  entree_credits(d) {
+    const l = d.credits.ledger;
+    return { balance: tegoed(d), free: GRATIS, used: l.filter((x) => x.reason === 'registration').length - l.filter((x) => x.reason === 'cancel').length,
+      history: l.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 100),
+      purchases: d.credits.purchases.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))) };
+  },
   entree_assistant_check() { return { enabled: true, daily_limit: 40, remaining_today: 40, platform_budget_left: true }; },
   // Platformbeheer bestaat in het voorbeeld niet: een klant ziet dat ook niet.
   entree_platform_payouts() { throw new Fout('forbidden'); },
@@ -475,11 +719,50 @@ const FN = {
   connect: 'Bij een echte klant controleren we hier de Mollie-sleutel en koppelen we het account.',
   disconnect: 'Bij een echte klant wordt de Mollie-sleutel hier verwijderd.',
   refund: 'Bij een echte klant boeken we het bedrag terug en worden de tickets ongeldig.',
-  resend: 'Bij een echte klant krijgt de koper de ticketmail opnieuw.',
+  resend: 'Bij een echte klant krijgt de koper of gast de mail opnieuw.',
   transfer: 'Bij een echte klant krijgt de nieuwe houder een nieuw ticket per mail.',
   assistant: 'De assistent antwoordt in het voorbeeld niet. Bij een echte klant voert hij uit wat je hier typt.',
   'reset-request': 'Bij een echte klant sturen we een mail met een link om een nieuw wachtwoord te kiezen.',
   'reset-confirm': 'Bij een echte klant wordt hier het nieuwe wachtwoord opgeslagen.',
+};
+
+// Acties voor zakelijke events die in het voorbeeld wel iets doen, in het geheugen. Er gaat geen mail de deur uit.
+const FN_WERKT = {
+  'guest-add'(d, p) {
+    const o = meldAan(d, eigenEvent(d, p.event_id), p, 'manual');
+    return { ok: true, order_id: o.id, mail: p.mail ? 'sent' : 'skipped' };
+  },
+  'invite-send'(d, p) {
+    const e = eigenEvent(d, p.event_id), eigen = d.invites.filter((i) => i.event_id === e.id), nu = iso(Date.now());
+    const wie = p.audience === 'ids' ? eigen.filter((i) => (p.ids || []).includes(i.id) && ['new', 'invited'].includes(i.status))
+      : p.audience === 'no_response' ? eigen.filter((i) => i.status === 'invited') : eigen.filter((i) => i.status === 'new');
+    if (!wie.length) throw new Fout('no_recipients');
+    if (!d.credits.purchases.length && eigen.filter((i) => i.invited_at).length + wie.filter((i) => !i.invited_at).length > 100) throw new Fout('invite_limit');
+    wie.forEach((i) => { if (i.status === 'new') { i.status = 'invited'; i.invited_at = nu; } else i.reminded_at = nu; });
+    return { ok: true, sent: wie.length, failed: 0, skipped: 0 };
+  },
+  mailing(d, p) {
+    const e = eigenEvent(d, p.event_id), dag = ymd(Date.now());
+    if (!String(p.subject || '').trim() || !String(p.message || '').trim()) throw new Fout('bad_message');
+    if (d.mailings.filter((m) => m.event_id === e.id && m.dag === dag).length >= 5) throw new Fout('rate_limited');
+    const g = gastenVan(d, e).filter((x) => !x.is_test && x.email);
+    const wie = g.filter((x) => (p.audience === 'checked_in' ? x.status === 'checked_in' : p.audience === 'not_checked_in' ? x.status === 'registered' : x.status === 'registered' || x.status === 'checked_in'));
+    if (!wie.length) throw new Fout('no_recipients');
+    d.mailings.push({ event_id: e.id, dag });
+    return { ok: true, sent: wie.length, failed: 0 };
+  },
+  // In het voorbeeld staat online betalen uit: het tegoed staat er direct bij, zoals bij een aankoop op factuur.
+  'credits-buy'(d, p) {
+    const b = BUNDELS.find((x) => x.id === p.bundle), f = p.billing || {};
+    if (!b) throw new Fout('bad_bundle');
+    if (!String(f.company || '').trim() || !String(f.address || '').trim() || !String(f.zip_city || '').trim() || !MAIL_OK.test(String(f.email || ''))) throw new Fout('bad_billing');
+    if (d.credits.purchases.some((x) => x.status === 'invoice')) throw new Fout('invoice_open');
+    const nu = iso(Date.now()), btw = Math.round(b.price_cents * 0.21);
+    d.credits.purchases.push({ id: nieuwId('aankoop'), bundle: b.id, credits: b.credits, amount_cents: b.price_cents, vat_cents: btw, total_cents: b.price_cents + btw, status: 'invoice', created_at: nu, invoice_no: null });
+    d.credits.ledger.push({ created_at: nu, delta: b.credits, reason: 'purchase', label: `Bundel van ${b.credits} aanmeldingen` });
+    return { ok: true, mode: 'invoice', credits: b.credits, balance: tegoed(d) };
+  },
+  'credits-sync'(d) { return { ok: true, balance: tegoed(d) }; },
 };
 
 // ---------- wat api.js aanroept ----------
@@ -489,8 +772,10 @@ export async function voorbeeldRpc(naam, p) {
   if (!job) throw alleenVoorbeeld();
   return kopie(job(data(), kopie(p) || {}));
 }
-export async function voorbeeldFn(actie) {
+export async function voorbeeldFn(actie, p) {
   await pauze();
+  const job = FN_WERKT[actie];
+  if (job) return kopie(job(data(), kopie(p) || {}));
   throw alleenVoorbeeld(FN[actie]);
 }
 export async function voorbeeldUpload() {

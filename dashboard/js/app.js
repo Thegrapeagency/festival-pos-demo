@@ -2,11 +2,12 @@
 import { hasSession, onSessionLost, logout, sessionEmail, BASE } from './api.js';
 import { VOORBEELD } from './voorbeeld.js';
 import { h, icon, toast, spinner, guard, brandMark, BRAND, setTitle } from './ui.js';
-import { S, loadState, loadEvent, showPayouts, isPlatformAdmin } from './store.js';
+import { S, loadState, loadEvent, showPayouts, isPlatformAdmin, hasRegEvents } from './store.js';
 import { viewAuth, viewReset, viewWelcome, viewNoOrg, needsWelcome } from './auth.js';
 import { viewHome, viewSettings } from './home.js';
 import { viewEvent } from './event.js';
 import { viewPayouts, viewPlatform } from './payouts.js';
+import { viewCredits } from './credits.js';
 import { assistantSync, assistantReset } from './assistant.js';
 
 const app = document.getElementById('app');
@@ -23,6 +24,7 @@ function shell(content, active) {
       h('a', { class: 'logo', href: '#/', 'aria-label': `${BRAND}, naar je events` }, brandMark()),
       h('nav', { class: 'top-nav', 'aria-label': 'Hoofdmenu' }, link('#/', 'Events', 'grid', 'home'),
         showPayouts() ? link('#/uitbetalingen', 'Uitbetalingen', 'wallet', 'payouts') : null,
+        hasRegEvents() || active === 'credits' ? link('#/tegoed', 'Tegoed', 'coins', 'credits') : null,
         link('#/settings', 'Instellingen', 'settings', 'settings'),
         isPlatformAdmin() ? link('#/platform', 'Platformbeheer', 'shield', 'platform') : null),
       h('div', { class: 'top-right' }, org ? h('span', { class: 'org-name', title: sessionEmail() }, org) : null, window.EntreeTheme ? window.EntreeTheme.button() : null, out))),
@@ -31,7 +33,7 @@ function shell(content, active) {
 
 export async function doLogout() {
   await logout();
-  S.state = null; S.ev = null; S.evId = null; S.payoutHistory = false; S.brandDrafts.clear(); S.fieldDrafts.clear();
+  S.state = null; S.ev = null; S.evId = null; S.reg = null; S.evReg = null; S.payoutHistory = false; S.brandDrafts.clear(); S.fieldDrafts.clear();
   assistantReset();
   location.hash = '#/login';
   render();
@@ -90,6 +92,12 @@ async function draw() {
     mount(shell(viewPayouts(), 'payouts'));
     return;
   }
+  // Tegoed voor zakelijke events. Mollie stuurt de koper na het betalen terug naar #tegoed.
+  if (page === 'tegoed') {
+    setTitle('Tegoed');
+    mount(shell(viewCredits(), 'credits'));
+    return;
+  }
   // Platformbeheer bestaat alleen voor platformbeheerders; voor ieder ander is deze route er niet.
   if (page === 'platform' && isPlatformAdmin()) {
     setTitle('Platformbeheer');
@@ -111,7 +119,7 @@ async function draw() {
     setTitle(S.ev && S.ev.event ? S.ev.event.name : 'Event');
     mount(shell(viewEvent(tab), 'home'));
     // Bij het openen van een tab met cijfers halen we op de achtergrond verse gegevens op.
-    if (fromNav && loadedNow !== id && !['huisstijl', 'vragen'].includes(tab)) {
+    if (fromNav && loadedNow !== id && !['huisstijl', 'vragen', 'gasten', 'badges'].includes(tab)) {
       const before = JSON.stringify(S.ev);
       try { await loadEvent(id); } catch { return; }
       const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
@@ -161,7 +169,7 @@ if (VOORBEELD) {
 
 S.render = render;
 onSessionLost(() => {
-  S.state = null; S.ev = null; S.evId = null; S.payoutHistory = false;
+  S.state = null; S.ev = null; S.evId = null; S.reg = null; S.evReg = null; S.payoutHistory = false;
   assistantReset();
   document.querySelectorAll('.modal-back').forEach((m) => m.remove());
   document.body.classList.remove('has-modal');

@@ -81,6 +81,10 @@ const ICONS = {
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M21 18v3M17 21h.01"/>',
+  print: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  idcard: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M15 9h3M15 13h3"/>',
+  coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/>',
+  userplus: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
   swap: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
 };
 // Iconen zijn vaste tekst uit deze file, nooit gegevens van de server.
@@ -189,6 +193,20 @@ export function toggle(label, checked, onchange, hint) {
   const el = h('label', { class: 'switch' }, input, h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
     h('span', { class: 'switch-text' }, h('span', null, label), hint ? h('small', null, hint) : null));
   el.input = input;
+  return el;
+}
+// Keuze uit een paar kaarten (radio's). opts: [{ value, title, text, icon }]. Geeft het element met .value terug.
+let choiceCount = 0;
+export function choiceCards(label, opts, value, onchange) {
+  const name = 'choice' + (++choiceCount);
+  const el = h('fieldset', { class: 'choice' }, h('legend', null, label),
+    h('div', { class: 'choice-grid' }, opts.map((o) => {
+      const input = h('input', { type: 'radio', name, value: o.value, checked: o.value === value, onchange: () => { if (onchange) onchange(input.value); } });
+      return h('label', { class: 'choice-card' }, input, h('span', { class: 'choice-box' },
+        o.icon ? h('span', { class: 'choice-ic', 'aria-hidden': 'true' }, icon(o.icon, 20)) : null,
+        h('span', { class: 'choice-text' }, h('strong', null, o.title), o.text ? h('small', null, o.text) : null)));
+    })));
+  Object.defineProperty(el, 'value', { get: () => { const c = el.querySelector('input:checked'); return c ? c.value : value; } });
   return el;
 }
 export function setError(control, msg) {

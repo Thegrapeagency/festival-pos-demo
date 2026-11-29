@@ -94,7 +94,13 @@
     print: '<path d="M7 8V4h10v4M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z"/>',
     back: '<path d="M10 6l-6 6 6 6M4 12h16"/>',
     camera: '<path d="M4 8h3l1.500-2.500h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/>',
-    ticket: '<path d="M4 7h16v3.500a1.500 1.500 0 0 0 0 3V17H4v-3.500a1.500 1.500 0 0 0 0-3z"/><path d="M14 7v10" stroke-dasharray="2 2"/>'
+    ticket: '<path d="M4 7h16v3.500a1.500 1.500 0 0 0 0 3V17H4v-3.500a1.500 1.500 0 0 0 0-3z"/><path d="M14 7v10" stroke-dasharray="2 2"/>',
+    search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',
+    mail: '<rect x="3.500" y="5.500" width="17" height="13" rx="1.500"/><path d="M4 7l8 6 8-6"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',
+    briefcase: '<rect x="3.500" y="7.500" width="17" height="12" rx="1.500"/><path d="M9 7.500V5.500h6v2M3.500 13h17"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>'
   };
   function icon(name) {
     var s = document.createElement('span');
@@ -125,7 +131,51 @@
     try { if (window.fbq && window.__entreePixel) window.fbq('track', name, data || {}); } catch (e) {}
   }
 
+  // LinkedIn-adres netjes maken. Geeft '' terug als het geen adres van linkedin.com is.
+  function linkedinUrl(v) {
+    v = String(v || '').trim();
+    if (!v || v.length > 200 || /[\s"'<>]/.test(v)) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+    try {
+      var u = new URL(v);
+      if (!/(^|\.)linkedin\.com$/i.test(u.hostname) || u.pathname.length < 2) return '';
+      return 'https://' + u.hostname.toLowerCase() + u.pathname + u.search;
+    } catch (e) { return ''; }
+  }
+
+  // Venster over de pagina (bevestigen, bericht sturen, formulier). Gebruikt <dialog>:
+  // de browser houdt de focus binnen het venster en sluit op Escape.
+  // Geeft { dialog, body, close } terug; onClose wordt aangeroepen als het venster dicht is.
+  function modal(title, onClose) {
+    var d = el('dialog', 'e-modal'), id = 'e-modal-' + Date.now();
+    d.setAttribute('aria-labelledby', id);
+    var head = el('div', 'e-modal-head');
+    var h = el('h2', null, title); h.id = id;
+    var x = el('button', 'e-modal-x'); x.type = 'button';
+    x.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Close' : 'Sluiten');
+    x.appendChild(icon('close'));
+    head.appendChild(h); head.appendChild(x);
+    var body = el('div', 'e-modal-body');
+    d.appendChild(head); d.appendChild(body);
+    var opener = document.activeElement;
+    function close() { try { d.close(); } catch (e) { d.removeAttribute('open'); finish(); } }
+    function finish() {
+      if (!d.parentNode) return;
+      d.remove();
+      try { if (opener && opener.focus && document.contains(opener)) opener.focus(); } catch (e) {}
+      if (onClose) onClose();
+    }
+    x.addEventListener('click', close);
+    d.addEventListener('close', finish);
+    // Tik naast het venster sluit het.
+    d.addEventListener('mousedown', function (e) { if (e.target === d) close(); });
+    document.body.appendChild(d);
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    return { dialog: d, body: body, close: close };
+  }
+
   window.EntreeT = {
+    linkedinUrl: linkedinUrl, modal: modal,
     FN: FN, brandName: BRAND_NAME, api: api, euro: euro, imageUrl: imageUrl, linkUrl: linkUrl, host: host,
     when: when, day: day, time: time, shortMoment: shortMoment, el: el, icon: icon, pixel: pixel, track: track
   };

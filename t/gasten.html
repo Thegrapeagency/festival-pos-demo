@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<title>Deelnemerslijst</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="entree.css" />
+</head>
+<body>
+<main class="tpage gpage" id="page">
+  <div id="loading" class="skel-wrap" role="status">
+    <span class="sr-only">Deelnemerslijst laden</span>
+    <div class="skel" style="height:34px;width:60%"></div>
+    <div class="skel" style="height:18px;width:45%"></div>
+    <div class="skel" style="height:120px;margin-top:26px"></div>
+    <div class="skel" style="height:72px"></div>
+    <div class="skel" style="height:72px"></div>
+    <div class="skel" style="height:72px"></div>
+  </div>
+
+  <div id="state" class="center" hidden>
+    <div>
+      <h1 id="state-title"></h1>
+      <p id="state-text"></p>
+      <p class="actions" id="state-actions" style="justify-content:center" hidden></p>
+    </div>
+  </div>
+
+  <div id="content" hidden>
+    <header class="thead">
+      <div class="brandbar" id="brandbar" hidden><img id="logo" alt="" /></div>
+      <p class="kicker" id="kicker"></p>
+      <h1 id="title"></h1>
+      <p class="g-back"><a id="back"></a></p>
+    </header>
+
+    <section class="card g-me" id="me" aria-labelledby="me-title"></section>
+
+    <section id="list-section" aria-labelledby="list-title">
+      <h2 class="sr-only" id="list-title"></h2>
+      <div class="g-tools" id="tools">
+        <div class="g-search">
+          <label class="sr-only" for="q" id="q-label"></label>
+          <span class="g-search-icon" id="q-icon"></span>
+          <input class="input" id="q" type="search" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
+        </div>
+        <div class="g-viewrow">
+          <div class="seg" id="view" role="radiogroup"></div>
+          <div class="g-count" id="count" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="g-empty" id="empty" hidden></div>
+      <div class="g-list" id="list"></div>
+      <div id="sentinel" aria-hidden="true"></div>
+    </section>
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+
+<script src="../entree-config.js"></script>
+<script src="brand.js"></script>
+<script src="common.js"></script>
+<script src="gasten.js"></script>
+</body>
+</html>

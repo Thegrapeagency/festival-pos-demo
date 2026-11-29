@@ -41,6 +41,17 @@ const ERR = {
   bad_email: 'Vul een geldig e-mailadres in.',
   bad_key: 'Dit lijkt geen Mollie API-sleutel. Hij begint met live_ of test_.',
   rate_limited: 'Te veel pogingen. Probeer het over een paar minuten opnieuw.',
+  has_orders: 'Het soort event kun je niet meer wisselen: er zijn al bestellingen of aanmeldingen.',
+  no_credits: 'Je tegoed is op. Koop eerst aanmeldingen bij.',
+  already_registered: 'Deze persoon is al aangemeld.',
+  sold_out: 'Er zijn geen plekken meer vrij voor dit type.',
+  bad_name: 'Vul een naam in.',
+  no_recipients: 'Er is niemand om dit naar te sturen.',
+  invite_limit: 'Zonder gekocht tegoed kun je maximaal 100 uitnodigingen versturen. Koop een bundel om verder te gaan.',
+  mail_unavailable: 'Mailen lukt op dit moment niet. Probeer het later opnieuw.',
+  bad_bundle: 'Deze bundel bestaat niet (meer). Laad de pagina opnieuw en kies een bundel.',
+  bad_billing: 'De factuurgegevens kloppen niet. Controleer bedrijfsnaam, adres, postcode en plaats en het e-mailadres.',
+  invoice_open: 'Er staat nog een onbetaalde factuur open. Zodra die betaald is, kun je opnieuw tegoed kopen.',
   'invalid input': 'Een van de ingevulde waarden klopt niet. Controleer de getallen en datums.',
   'out of range': 'Een van de getallen is te groot.',
   violates: 'Een van de ingevulde waarden is niet toegestaan. Controleer het formulier.',
@@ -56,7 +67,7 @@ const KEY = 'entree_session';
 function read() { if (VOORBEELD) return null; try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
 // Het voorbeeld heeft een eigen, vluchtige sessie in het geheugen. Bij inloggen en aanmelden begin je uitgelogd.
 const demoSession = (email) => ({ access_token: 'voorbeeld', refresh_token: '', expires_at: Infinity, email: email || VOORBEELD_EMAIL });
-let session = VOORBEELD === 'nieuw' || VOORBEELD === 'actief' ? demoSession() : read();
+let session = VOORBEELD === 'nieuw' || VOORBEELD === 'actief' || VOORBEELD === 'zakelijk' ? demoSession() : read();
 // Antwoorden uit de voorbeeldgegevens, met dezelfde foutmeldingen als bij de server.
 async function demo(job) {
   try { return await job(); }
@@ -175,7 +186,10 @@ export async function rpc(name, p = {}) {
 }
 function fnError(r, body) {
   const code = (body && (body.code || body.error)) || 'http_' + r.status;
-  return new ApiError(code, body && sentence(body.error) ? body.error : explain(code));
+  // Een function-fout komt als { error: 'Nederlandse melding', code }: die melding tonen we zoals hij is.
+  const err = new ApiError(code, body && sentence(body.error) ? body.error : explain(code));
+  err.fromServer = !!(body && sentence(body.error));
+  return err;
 }
 // opts.signal: een AbortSignal om een lang verzoek af te breken (de assistent kan een halve minuut nadenken).
 export async function fn(action, payload = {}, opts = {}) {
