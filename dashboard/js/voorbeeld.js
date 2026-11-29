@@ -438,6 +438,9 @@ const MAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 const soortVan = (d, id) => (d.kinds[id] === 'registratie' ? 'registratie' : 'tickets');
 const regVan = (d, id) => kopie(d.regs[id] || REG_BASIS);
 const tegoed = (d) => d.credits.ledger.reduce((s, x) => s + x.delta, 0);
+// Creditnota's bij een aankoop en hoeveel er nog terugbetaald kan worden.
+const notasVan = (x) => (Array.isArray(x.credit_notes) ? x.credit_notes : []);
+const terugTeBetalen = (x) => (x.status === 'paid' || x.status === 'invoice' ? Math.max(0, x.credits - notasVan(x).reduce((a, n) => a + n.credits, 0)) : 0);
 const isAanmelding = (o) => o.status === 'paid' || o.reg_cancelled;
 // Het programma van een event op begintijd, en de bezetting van een sessie (alleen echte, geldige aanmeldingen).
 const sessiesVan = (d, eventId) => d.sessions.filter((x) => x.event_id === eventId).sort((a, b) => String(a.starts_at || '9').localeCompare(String(b.starts_at || '9')) || a.sort - b.sort || String(a.title).localeCompare(String(b.title), 'nl'));
@@ -854,7 +857,7 @@ const RPC = {
     const l = d.credits.ledger;
     return { balance: tegoed(d), free: GRATIS, used: l.filter((x) => x.reason === 'registration').length - l.filter((x) => x.reason === 'cancel').length,
       history: l.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 100),
-      purchases: d.credits.purchases.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))) };
+      purchases: d.credits.purchases.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map((x) => ({ ...x, credit_notes: notasVan(x) })) };
   },
   // ----- programma -----
   entree_sessions(d, p) {
@@ -940,6 +943,45 @@ const RPC = {
     if (!holder) throw new Fout('bad_holder');
     d.platformInvoice = { iban: iban.replace(/(.{4})(?=.)/g, '$1 '), holder };
     return { ok: true, ...d.platformInvoice };
+  },
+  // Alle facturen in een periode (platformbeheer), nieuwste eerst.
+  entree_platform_invoices(d, p) {
+    const dag = (v) => (v == null || v === '' ? null : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : NaN);
+    const van = dag(p.from), tot = dag(p.to);
+    if (Number.isNaN(van) || Number.isNaN(tot)) throw new Fout('bad_date');
+    const lijst = d.credits.purchases.filter((x) => x.invoice_no && (x.status === 'paid' || x.status === 'invoice')).map((x) => {
+      const n = notasVan(x), perFactuur = x.status === 'invoice' || !!x.via_invoice, weg = n.reduce((a, y) => a + y.credits, 0);
+      return { id: x.id, invoice_no: x.invoice_no, invoice_date: x.created_at, organization: d.org.name, company: (x.billing || {}).company || d.org.name, vat_no: (x.billing || {}).vat_no || '', email: (x.billing || {}).email || d.org.contact_email || '',
+        credits: x.credits, amount_cents: x.amount_cents, vat_cents: x.vat_cents, total_cents: x.total_cents, paid_via: perFactuur ? 'invoice' : 'mollie', paid_at: x.paid_at || (perFactuur ? null : x.created_at),
+        state: x.status === 'invoice' ? 'open' : perFactuur && weg >= x.credits ? 'void' : 'paid', credited_cents: n.reduce((a, y) => a + y.total_cents, 0), credited_credits: weg, reminders: x.reminders || 0 };
+    }).filter((x) => { const k = new Date(x.invoice_date).toLocaleDateString('sv-SE'); return (!van || k >= van) && (!tot || k <= tot); })
+      .sort((a, b) => String(b.invoice_date).localeCompare(String(a.invoice_date)));
+    const som = (k, l = lijst) => l.reduce((a, x) => a + x[k], 0);
+    return { invoices: lijst, totals: { count: lijst.length, amount_cents: som('amount_cents'), vat_cents: som('vat_cents'), total_cents: som('total_cents'), open_cents: som('total_cents', lijst.filter((x) => x.state === 'open')), credited_cents: som('credited_cents') } };
+  },
+  // Btw per kwartaal (platformbeheer): facturen op factuurdatum min creditnota's op hun eigen datum.
+  entree_platform_vat(d, p) {
+    const kw = {}, vak = (iso) => { const t = new Date(iso), k = `${t.getFullYear()}-${Math.floor(t.getMonth() / 3) + 1}`;
+      return kw[k] || (kw[k] = { year: t.getFullYear(), quarter: Math.floor(t.getMonth() / 3) + 1, invoices: { count: 0, amount_cents: 0, vat_cents: 0 }, credit_notes: { count: 0, amount_cents: 0, vat_cents: 0 } }); };
+    const tel = (o, x) => { o.count += 1; o.amount_cents += x.amount_cents; o.vat_cents += x.vat_cents; };
+    d.credits.purchases.forEach((x) => {
+      if (x.invoice_no && (x.status === 'paid' || x.status === 'invoice')) tel(vak(x.created_at).invoices, x);
+      notasVan(x).forEach((n) => tel(vak(n.created_at).credit_notes, n));
+    });
+    return { vat_rate: 21, quarters: Object.values(kw).filter((q) => !p.year || q.year === Number(p.year)).sort((a, b) => b.year - a.year || b.quarter - a.quarter)
+      .map((q) => ({ ...q, net_amount_cents: q.invoices.amount_cents - q.credit_notes.amount_cents, net_vat_cents: q.invoices.vat_cents - q.credit_notes.vat_cents })) };
+  },
+  // Alle creditnota's in een periode (platformbeheer), nieuwste eerst.
+  entree_platform_credit_notes(d, p) {
+    const dag = (v) => (v == null || v === '' ? null : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : NaN);
+    const van = dag(p.from), tot = dag(p.to);
+    if (Number.isNaN(van) || Number.isNaN(tot)) throw new Fout('bad_date');
+    const lijst = d.credits.purchases.flatMap((x) => notasVan(x).map((n) => ({ ...n, organization: d.org.name, invoice_no: x.invoice_no || null, company: (x.billing || {}).company || d.org.name, vat_no: (x.billing || {}).vat_no || '',
+      email: (x.billing || {}).email || d.org.contact_email || '', paid_via: x.via_invoice || x.status === 'invoice' ? 'invoice' : 'mollie' })))
+      .filter((n) => { const k = new Date(n.created_at).toLocaleDateString('sv-SE'); return (!van || k >= van) && (!tot || k <= tot); })
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const som = (k) => lijst.reduce((a, n) => a + n[k], 0);
+    return { credit_notes: lijst, totals: { count: lijst.length, amount_cents: som('amount_cents'), vat_cents: som('vat_cents'), total_cents: som('total_cents') } };
   },
   entree_assistant_check() { return { enabled: true, daily_limit: 40, remaining_today: 40, platform_budget_left: true }; },
   // Platformbeheer bestaat in het voorbeeld niet: een klant ziet dat ook niet.
@@ -1031,11 +1073,29 @@ const FN_WERKT = {
   },
   // Platformbeheer: de Mollie-sleutel voor tegoed en de bestellingen op factuur. De sleutel zelf bewaren we hier niet.
   'platform-billing'(d) {
-    const m = d.platformMollie, rij = (x) => ({ id: x.id, organization: d.org.name, invoice_no: x.invoice_no || null, credits: x.credits, amount_cents: x.amount_cents, vat_cents: x.vat_cents, total_cents: x.total_cents, created_at: x.created_at });
+    const m = d.platformMollie, rij = (x) => ({ id: x.id, organization: d.org.name, invoice_no: x.invoice_no || null, credits: x.credits, amount_cents: x.amount_cents, vat_cents: x.vat_cents, total_cents: x.total_cents, created_at: x.created_at, refundable: terugTeBetalen(x), credit_notes: notasVan(x) });
     return { mollie: { connected: !!m, mode: m ? m.mode : null, source: m ? 'setting' : null, updated_at: m ? m.updated_at : null }, invoice: kopie(d.platformInvoice || { iban: '', holder: '' }), reminders: { enabled: d.platformReminders !== false },
       invoices: d.credits.purchases.filter((x) => x.status === 'invoice' || x.via_invoice).sort((a, b) => (a.status === 'invoice' ? 0 : 1) - (b.status === 'invoice' ? 0 : 1) || String(b.created_at).localeCompare(String(a.created_at)))
         .map((x) => ({ ...rij(x), paid_at: x.paid_at || null, reminders: x.reminders || 0, last_reminder_at: x.last_reminder_at || null, billing: x.billing || { company: d.org.name, address: '', zip_city: '', vat_no: '', email: d.org.contact_email || '' } })),
       purchases: d.credits.purchases.filter((x) => x.status === 'paid' && !x.via_invoice).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 50).map((x) => ({ ...rij(x), status: x.status })) };
+  },
+  // Terugbetalen met een creditnota: het tegoed gaat van het saldo af; een onbetaalde factuur vervalt in zijn geheel.
+  'platform-refund'(d, p) {
+    const x = d.credits.purchases.find((y) => y.id === p.id);
+    const max = x ? terugTeBetalen(x) : 0;
+    if (!x || !max) throw new Fout('not_allowed');
+    const n = p.credits == null || p.credits === '' ? max : Number(p.credits);
+    if (!Number.isInteger(n) || n < 1 || n > max) throw new Fout('bad_amount');
+    if (x.status === 'invoice' && n !== max) throw new Fout('full_only');
+    if (n > tegoed(d)) throw new Fout('credits_used');
+    const nu = iso(Date.now()), bedrag = Math.round(x.amount_cents * n / x.credits), btw = Math.round(bedrag * 0.21);
+    const viaMollie = x.status === 'paid' && !x.via_invoice;
+    const nota = { id: nieuwId('creditnota'), credit_no: `ACT-${new Date().getFullYear()}-${String(9000 + d.credits.purchases.reduce((a, y) => a + notasVan(y).length, 0) + 1)}`, credits: n, amount_cents: bedrag, vat_cents: btw, total_cents: bedrag + btw,
+      reason: String(p.reason || '').trim().slice(0, 200), mollie_refund: viaMollie ? 'ok' : null, created_at: nu };
+    x.credit_notes = [...notasVan(x), nota];
+    if (x.status === 'invoice') { x.status = 'paid'; x.via_invoice = true; x.paid_at = nu; }
+    d.credits.ledger.push({ created_at: nu, delta: -n, reason: 'refund', label: `Creditnota ${nota.credit_no}` });
+    return { ok: true, credit_no: nota.credit_no, credits: n, total_cents: nota.total_cents, mollie: viaMollie ? 'ok' : 'none', mail: 'sent' };
   },
   'platform-remind'(d, p) {
     const x = d.credits.purchases.find((y) => y.id === p.id && y.status === 'invoice');
@@ -1081,9 +1141,15 @@ function kleinePdf(regels) {
 export async function voorbeeldFile(actie, p) {
   await pauze();
   if (actie !== 'invoice-pdf') throw alleenVoorbeeld();
-  const d = data(), x = d.credits.purchases.find((y) => y.id === (p || {}).id);
+  const d = data(), euro = (c) => 'EUR ' + (c / 100).toFixed(2).replace('.', ',');
+  if ((p || {}).note_id) {
+    const n = d.credits.purchases.flatMap(notasVan).find((y) => y.id === p.note_id);
+    if (!n) throw new Fout('forbidden');
+    return { blob: kleinePdf([`Voorbeeld creditnota ${n.credit_no}`, `${d.org.name}`, `${n.credits} aanmeldingen terugbetaald: - ${euro(n.amount_cents)} - ${euro(n.vat_cents)} btw = - ${euro(n.total_cents)}`, 'Dit is een voorbeeld. Bij een echte klant staat hier de creditnota.']),
+      filename: `Creditnota-${n.credit_no}.pdf` };
+  }
+  const x = d.credits.purchases.find((y) => y.id === (p || {}).id);
   if (!x || !x.invoice_no) throw new Fout('forbidden');
-  const euro = (c) => 'EUR ' + (c / 100).toFixed(2).replace('.', ',');
   return { blob: kleinePdf([`Voorbeeldfactuur ${x.invoice_no}`, `${d.org.name}`, `${x.credits} aanmeldingen: ${euro(x.amount_cents)} + ${euro(x.vat_cents)} btw = ${euro(x.total_cents)}`, 'Dit is een voorbeeld. Bij een echte klant staat hier de factuur.']),
     filename: `Factuur-${x.invoice_no}.pdf` };
 }

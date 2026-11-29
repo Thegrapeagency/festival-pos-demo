@@ -6,25 +6,38 @@ import { S, loadReg, local } from './store.js';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 const BILL_KEY = 'entree_billing';
-const REASON = { registration: 'Aanmelding', cancel: 'Tegoed terug na afmelden of annuleren', purchase: 'Bundel gekocht', admin: 'Aangepast door ' + BRAND };
+const REASON = { registration: 'Aanmelding', cancel: 'Tegoed terug na afmelden of annuleren', purchase: 'Bundel gekocht', refund: 'Terugbetaald', admin: 'Aangepast door ' + BRAND };
 const PSTATUS = { paid: ['Betaald', 'green'], invoice: ['Op factuur', 'blue'], pending: ['Wacht op betaling', 'amber'], canceled: ['Geannuleerd', 'grey'] };
 const dayShort = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }); };
-// Knop "Download pdf" bij een aankoop met een factuurnummer. De server geeft het bestand zelf terug; de naam komt uit
-// het antwoord, met het factuurnummer als terugval. Ook gebruikt in platformbeheer.
-export function invoicePdfButton(p) {
-  const fallback = `Factuur-${String(p.invoice_no || '').replace(/[^A-Za-z0-9._-]/g, '') || 'tegoed'}.pdf`;
-  const b = h('button', { class: 'btn btn-sm inv-pdf', type: 'button', 'aria-label': `Factuur ${p.invoice_no} downloaden als pdf`, onclick: () => guard(b, async () => {
-    const f = await fnFile('invoice-pdf', { id: p.id });
+// Knop "Download pdf" bij een aankoop met een factuurnummer, of bij een creditnota (note = true: p is dan de creditnota).
+// De server geeft het bestand zelf terug; de naam komt uit het antwoord, met het nummer als terugval. Ook gebruikt in platformbeheer.
+export function invoicePdfButton(p, note = false) {
+  const no = String((note ? p.credit_no : p.invoice_no) || '');
+  const fallback = `${note ? 'Creditnota' : 'Factuur'}-${no.replace(/[^A-Za-z0-9._-]/g, '') || 'tegoed'}.pdf`;
+  const b = h('button', { class: 'btn btn-sm inv-pdf', type: 'button', 'aria-label': `${note ? 'Creditnota' : 'Factuur'} ${no} downloaden als pdf`, onclick: () => guard(b, async () => {
+    const f = await fnFile('invoice-pdf', note ? { note_id: p.id } : { id: p.id });
     download(/\.pdf$/i.test(f.filename || '') ? f.filename : fallback, f.blob);
     return true;
   }) }, icon('download', 15), 'Download pdf');
   return b;
 }
-// Het factuurnummer met de knop ernaast; zonder nummer (of bij een geannuleerde aankoop) alleen tekst.
+// De creditnota's bij een aankoop: nummer, aantal, bedrag en datum, elk met een pdf-knop. Geeft null als er geen zijn.
+export function creditNotes(p) {
+  const list = Array.isArray(p.credit_notes) ? p.credit_notes.filter((n) => n && n.credit_no) : [];
+  if (!list.length) return null;
+  return h('ul', { class: 'cn-list' }, list.map((n) => h('li', { class: 'cn-item' },
+    h('span', { class: 'cn-text' }, h('span', null, 'Creditnota ', h('span', { class: 'mono' }, n.credit_no)),
+      h('small', null, `${num(n.credits)} ${Number(n.credits) === 1 ? 'aanmelding' : 'aanmeldingen'} terugbetaald, ${euro(n.total_cents)} met btw${n.created_at ? `, ${dayShort(n.created_at)}` : ''}`),
+      n.mollie_refund === 'failed' ? h('small', { class: 'cn-warn' }, 'Terugstorten via Mollie lukte niet. Het bedrag wordt met de hand overgemaakt.') : null),
+    invoicePdfButton(n, true))));
+}
+// Het factuurnummer met de knop ernaast; zonder nummer (of bij een geannuleerde aankoop) alleen tekst. Creditnota's staan eronder.
 export function invoiceCell(p, none = '') {
-  if (!p.invoice_no) return none ? h('span', { class: 'muted' }, none) : null;
+  const notes = creditNotes(p);
+  if (!p.invoice_no) return notes || (none ? h('span', { class: 'muted' }, none) : null);
   const can = p.status == null || p.status === 'paid' || p.status === 'invoice';
-  return h('span', { class: 'inv-cell' }, h('span', { class: 'mono' }, p.invoice_no), can ? invoicePdfButton(p) : null);
+  const cell = h('span', { class: 'inv-cell' }, h('span', { class: 'mono' }, p.invoice_no), can ? invoicePdfButton(p) : null);
+  return notes ? h('div', { class: 'inv-stack' }, cell, notes) : cell;
 }
 const put = (root, ...kids) => root.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const each = (b) => euro(Math.round(Number(b.price_cents) / Number(b.credits)));
@@ -181,7 +194,7 @@ export function viewCredits() {
       h('section', { class: 'card' }, h('div', { class: 'cr-head' }, h('h2', null, 'Verloop'), h('p', { class: 'muted' }, 'De laatste 100 wijzigingen van je tegoed.')),
         histRows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'dtable' }, h('thead', null, h('tr', null, h('th', null, 'Datum'), h('th', null, 'Wat'), h('th', { class: 'num' }, 'Tegoed'))), h('tbody', null, histRows)))
           : h('p', { class: 'muted cr-empty' }, 'Nog geen wijzigingen. Zodra een gast zich aanmeldt, zie je dat hier.')),
-      h('section', { class: 'card' }, h('div', { class: 'cr-head' }, h('h2', null, 'Aankopen en facturen'), h('p', { class: 'muted' }, 'Elke aankoop met een factuurnummer download je hier als pdf. Dezelfde pdf zit als bijlage bij de factuurmail.')),
+      h('section', { class: 'card' }, h('div', { class: 'cr-head' }, h('h2', null, 'Aankopen en facturen'), h('p', { class: 'muted' }, 'Elke aankoop met een factuurnummer download je hier als pdf. Dezelfde pdf zit als bijlage bij de factuurmail. Is er iets terugbetaald, dan staat de creditnota erbij.')),
         buyRows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'dtable cr-buys' }, h('thead', null, h('tr', null, h('th', null, 'Datum'), h('th', null, 'Bundel'), h('th', { class: 'num' }, 'Excl. btw'), h('th', { class: 'num' }, 'Btw'), h('th', { class: 'num' }, 'Totaal'), h('th', null, 'Status'), h('th', null, 'Factuur'))), h('tbody', null, buyRows)))
           : h('p', { class: 'muted cr-empty' }, 'Je hebt nog geen tegoed gekocht.')));
   }

@@ -338,7 +338,8 @@ export function qrDownloadPng(text, filename, px = 1024) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 // CSV voor Excel: puntkomma's, BOM, en cellen die met een formule-teken beginnen worden onschadelijk gemaakt.
-const csvCell = (v) => { const s = v == null ? '' : String(v); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : /^[=+\-@]/.test(s) ? "'" + s : s; };
+// Een gewoon negatief getal (-12,50) is geen formule en blijft een getal, zodat een export de boekhouding in kan.
+const csvCell = (v) => { const s = v == null ? '' : String(v); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : /^[=+\-@]/.test(s) && !/^-\d+(,\d+)?$/.test(s) ? "'" + s : s; };
 export function csvDownload(filename, rows) {
   const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
   download(filename, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
