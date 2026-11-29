@@ -83,7 +83,10 @@ export function tabBadges() {
       box.style.transform = '';
       const w = box.offsetWidth, hgt = box.offsetHeight;
       if (!w || !hgt) return;
-      const scale = Math.min(1, stage.clientWidth / w, 440 / hgt);
+      // De ruimte binnen de rand van het vak: clientWidth telt de padding mee.
+      const cs = getComputedStyle(stage);
+      const room = stage.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const scale = Math.min(1, room / w, 440 / hgt);
       box.style.transform = `scale(${scale})`;
       host.style.width = `${Math.round(w * scale)}px`; host.style.height = `${Math.round(hgt * scale)}px`;
     };

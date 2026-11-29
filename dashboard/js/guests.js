@@ -27,8 +27,9 @@ function lastStep(g) {
 const people = (n, one = 'gast', many = 'gasten') => `${num(n)} ${Number(n) === 1 ? one : many}`;
 // Foutcodes die op dit tabblad een eigen uitleg krijgen.
 // Geeft de server zelf een Nederlandse melding mee (function-acties), dan tonen we die.
-function explainHere(ex, map) {
-  if (ex && ex.fromServer) return ex;
+// Met own = true gaat onze eigen uitleg voor: de melding van de server is dan voor de gast geschreven, niet voor de organisator.
+function explainHere(ex, map, own) {
+  if (ex && ex.fromServer && !own) return ex;
   const code = Object.keys(map).find((k) => String((ex && ex.code) || '').includes(k));
   return code ? new ApiError(code, map[code]) : ex;
 }
@@ -378,7 +379,7 @@ function directModal(ctx, invite) {
     const payload = { event_id: e.id, name: n, email: em, company: company.value.trim(), job_title: job.value.trim(), mail: wantsMail };
     if (types.length > 1 || type.value) payload.ticket_type_id = type.value;
     if (g.invite_id) payload.invite_id = g.invite_id;
-    const r = await guard(save, async () => { try { return await fn('guest-add', payload); } catch (ex) { throw explainHere(ex, ADD_ERR); } });
+    const r = await guard(save, async () => { try { return await fn('guest-add', payload); } catch (ex) { throw explainHere(ex, ADD_ERR, true); } });
     if (!r) return;
     m.close();
     toast(wantsMail && r.mail && r.mail !== 'sent' && r.mail !== true ? `${n} is aangemeld, maar de bevestigingsmail versturen lukte niet.` : `${n} is aangemeld.`, wantsMail && r.mail && r.mail !== 'sent' && r.mail !== true ? 'info' : 'ok');

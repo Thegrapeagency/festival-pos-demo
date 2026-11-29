@@ -39,6 +39,8 @@ const soortParam = () => { try { return new URLSearchParams(location.search).get
 // In het voorbeeld alleen in het geheugen, zodat de echte opslag onaangeroerd blijft.
 let startMem = soortParam() ? 'registratie' : null;
 if (!VOORBEELD && startMem) { try { localStorage.setItem(START_KIND, 'registratie'); } catch { /* geen opslag: het geheugen telt */ } }
+// De keuze is nu onthouden: haal de parameter uit het adres, anders kiest elke herlaadbeurt opnieuw voor een zakelijk event.
+if (!VOORBEELD && startMem) { try { const u = new URL(location.href); u.searchParams.delete('soort'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch { /* het adres blijft zoals het was */ } }
 export function startKind() {
   if (startMem) return startMem;
   if (VOORBEELD) return 'tickets';

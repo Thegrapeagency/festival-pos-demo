@@ -90,9 +90,10 @@ export function viewCredits() {
       if (bad) return bad.focus();
       if (!bill.vat_no) delete bill.vat_no;
       local.set(BILL_KEY, JSON.stringify(bill));
-      const r = await guard(pay, () => fn('credits-buy', { bundle: b.id, billing: bill }));
+      const r = await guard(pay, () => fn('credits-buy', { bundle: b.id, billing: bill, return_base: new URL('..', location.href).href.replace(/\/$/, '') }));
       if (!r) return;
-      if (r.mode === 'mollie' && /^https:\/\/[^\s"'<>]+$/.test(String(r.checkout_url || ''))) {
+      // Alleen naar een https-adres (of localhost bij lokaal testen).
+      if (r.mode === 'mollie' && /^(https:\/\/|http:\/\/localhost(:\d+)?\/)[^\s"'<>]+$/.test(String(r.checkout_url || ''))) {
         toast('Je gaat nu naar de betaalpagina.', 'info');
         window.location.assign(r.checkout_url);
         return;
