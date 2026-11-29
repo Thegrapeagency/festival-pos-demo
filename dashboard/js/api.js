@@ -1,6 +1,6 @@
 // Alle communicatie met de server: sessie, dashboard-functies, uploads.
 // In voorbeeldmodus (zie voorbeeld.js) gaat er niets naar de server en blijft de opgeslagen sessie onaangeroerd.
-import { VOORBEELD, VOORBEELD_EMAIL, voorbeeldRpc, voorbeeldFn, voorbeeldUpload, voorbeeldLogin, voorbeeldSignup } from './voorbeeld.js';
+import { VOORBEELD, VOORBEELD_EMAIL, voorbeeldRpc, voorbeeldFn, voorbeeldFile, voorbeeldUpload, voorbeeldLogin, voorbeeldSignup } from './voorbeeld.js';
 const C = window.ENTREE || {};
 export const SB = String(C.SUPABASE_URL || '').replace(/\/+$/, '');
 export const ANON = C.ANON_KEY || '';
@@ -52,6 +52,7 @@ const ERR = {
   bad_bundle: 'Deze bundel bestaat niet (meer). Laad de pagina opnieuw en kies een bundel.',
   bad_billing: 'De factuurgegevens kloppen niet. Controleer bedrijfsnaam, adres, postcode en plaats en het e-mailadres.',
   invoice_open: 'Er staat nog een onbetaalde factuur open. Zodra die betaald is, kun je opnieuw tegoed kopen.',
+  bad_vat_no: 'Dit btw-nummer is niet bekend bij VIES, de Europese btw-controle. Controleer het nummer, of laat het veld leeg om met Nederlandse btw te bestellen.',
   'invalid input': 'Een van de ingevulde waarden klopt niet. Controleer de getallen en datums.',
   'out of range': 'Een van de getallen is te groot.',
   violates: 'Een van de ingevulde waarden is niet toegestaan. Controleer het formulier.',
@@ -197,6 +198,35 @@ export async function fn(action, payload = {}, opts = {}) {
   const { r, body } = await authed(`${FN}?a=${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: opts.signal });
   if (!r.ok) throw fnError(r, body);
   return body || {};
+}
+// Een actie die een bestand teruggeeft in plaats van JSON (bijvoorbeeld een factuur als pdf). Geeft { blob, filename };
+// filename is leeg als de server geen naam meegaf of de browser die kop niet mag lezen. Een fout komt wel als JSON.
+function dispositionName(header) {
+  const v = String(header || '');
+  let m = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/.exec(v), name = '';
+  if (m) { try { name = decodeURIComponent(m[1].trim()); } catch { name = ''; } }
+  if (!name) { m = /filename\s*=\s*"([^"]*)"/.exec(v) || /filename\s*=\s*([^;]+)/.exec(v); name = m ? m[1].trim() : ''; }
+  // Alleen een losse bestandsnaam: geen mappen en geen vreemde tekens.
+  return name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^\.+/, '').slice(0, 120);
+}
+export async function fnFile(action, payload = {}) {
+  if (VOORBEELD) return demo(() => voorbeeldFile(action, payload));
+  for (let attempt = 0; ; attempt++) {
+    const t = await token();
+    const r = await http(`${FN}?a=${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + t }, body: JSON.stringify(payload) });
+    const type = r.headers.get('Content-Type') || '';
+    if (r.ok && !/json/i.test(type)) {
+      const blob = await r.blob();
+      if (!blob.size) throw new ApiError('empty', 'Het bestand is leeg. Probeer het opnieuw.');
+      return { blob, filename: dispositionName(r.headers.get('Content-Disposition')) };
+    }
+    const body = await parse(r);
+    const msg = (body && body.message) || '';
+    const expired = r.status === 401 || /JWT/i.test(msg);
+    if (expired && attempt === 0) { session.expires_at = 0; await refresh(); continue; }
+    if (expired) { drop(true); throw new ApiError('session', LOST); }
+    throw fnError(r, body);
+  }
 }
 export async function fnPublic(action, payload = {}) {
   if (VOORBEELD) return demo(() => voorbeeldFn(action, payload));

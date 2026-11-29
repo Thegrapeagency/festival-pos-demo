@@ -25,7 +25,7 @@ export const isReg = (id) => kindOf(id || S.evId) === 'registratie';
 export const hasRegEvents = () => !!(S.reg && S.reg.kinds && Object.values(S.reg.kinds).includes('registratie'));
 export const creditBalance = () => (S.reg && S.reg.credits ? Number(S.reg.credits.balance) || 0 : null);
 // De instellingen van een registratie-event, aangevuld met de standaardwaarden van de server.
-export const REG_DEFAULTS = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: null, welcome: '', approval: false, waitlist: false };
+export const REG_DEFAULTS = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: null, welcome: '', approval: false, waitlist: false, colleagues: 0 };
 export const BADGE_DEFAULTS = { format: 'a6', show_company: true, show_job: true, show_type: true, show_qr: true, accent: 'brand' };
 export function regSettings(reg) {
   const r = reg && typeof reg === 'object' ? reg : {};

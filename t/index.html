@@ -115,6 +115,18 @@
               <label class="check"><input type="checkbox" id="network" aria-describedby="network-hint" /><span data-t="networkOpt">Zet mij op de deelnemerslijst, zodat andere gasten mij kunnen vinden</span></label>
               <div class="small muted" id="network-hint" data-t="networkHint">Andere gasten zien je naam, bedrijf en functie. Je e-mailadres is nooit zichtbaar.</div>
             </div>
+            <section class="program" id="program-wrap" aria-labelledby="program-title" hidden>
+              <h3 id="program-title" tabindex="-1" data-t="programTitle">Kies je programma</h3>
+              <p class="small muted" id="program-hint" data-t="programHint">Je kunt je keuze tot de start van het event nog wijzigen via je bevestigingsmail.</p>
+              <div id="program"></div>
+            </section>
+            <section class="colleagues" id="colleagues-wrap" aria-labelledby="colleagues-title" hidden>
+              <h3 id="colleagues-title" data-t="colTitle">Collega mee aanmelden</h3>
+              <p class="small muted" id="colleagues-hint" data-t="colHint">Elke collega krijgt een eigen bevestiging per mail en kan daar zelf sessies kiezen.</p>
+              <div id="colleagues"></div>
+              <button type="button" class="btn ghost small" id="colleague-add"></button>
+              <div class="small muted" id="colleague-max" hidden></div>
+            </section>
             <div class="hp" aria-hidden="true">
               <label for="website">Website</label>
               <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
@@ -146,6 +158,7 @@
 <script src="../entree-config.js"></script>
 <script src="brand.js"></script>
 <script src="common.js"></script>
+<script src="sessies.js"></script>
 <script src="shop.js"></script>
 </body>
 </html>

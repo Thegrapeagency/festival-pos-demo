@@ -580,6 +580,7 @@ function guestModal(ctx, first) {
     if (editing) return drawEdit();
     const row = (k, v) => (v == null || v === '' ? null : [h('dt', null, k), h('dd', null, v)]);
     const custom = Object.entries(g.custom || {}).filter(([, v]) => v !== '' && v != null);
+    const sessions = Array.isArray(g.sessions) ? g.sessions.filter(Boolean).map(String) : [];
     const b = (label, ic, job, msg, cls) => { const x = h('button', { class: 'btn' + (cls ? ' ' + cls : ''), type: 'button', onclick: () => act(x, job, msg) }, ic ? icon(ic, 16) : null, label); return x; };
     const edit = h('button', { class: 'btn', type: 'button', onclick: () => { editing = true; draw(); } }, icon('edit', 16), 'Bewerken');
     const invite = (label) => { const x = h('button', { class: 'btn', type: 'button', onclick: async () => {
@@ -627,7 +628,9 @@ function guestModal(ctx, first) {
           row('Bedrijf', g.company), row('Functie', g.job_title), row('Registratietype', g.type),
           row('Aangemeld via', isIn(g) || g.status === 'cancelled' ? SOURCE[g.source] || '' : ''),
           row('Op de deelnemerslijst', isIn(g) ? (g.network ? 'Ja, zichtbaar voor andere gasten' : 'Nee') : ''),
+          row('Aangemeld door', g.registered_by_name || null),
           row('Code', g.code ? h('span', { class: 'mono' }, g.code) : null))),
+      sessions.length ? h('section', null, h('h3', null, sessions.length === 1 ? 'Gekozen sessie' : 'Gekozen sessies'), h('ul', { class: 'g-sessions' }, sessions.map((t) => h('li', null, t)))) : null,
       h('section', null, h('h3', null, 'Verloop'),
         h('dl', { class: 'answers' },
           row('Uitgenodigd', g.invited_at ? fmtDate(g.invited_at) : g.invite_id && !g.order_id ? 'Nog niet' : ''),
@@ -787,9 +790,9 @@ async function exportCsv(e) {
   const questions = [];
   all.forEach((g) => Object.keys(g.custom || {}).forEach((k) => { if (!questions.includes(k)) questions.push(k); }));
   const yn = (v) => (v == null ? '' : v ? 'Ja' : 'Nee');
-  const head = ['Naam', 'E-mail', 'Bedrijf', 'Functie', 'Registratietype', 'Status', 'Uitgenodigd op', 'Herinnerd op', ...(req ? ['Aangevraagd op'] : []), 'Aangemeld op', 'Ingecheckt op', 'Aangemeld via', 'Op deelnemerslijst', 'Code', 'Badge geprint op', 'Testaanmelding', ...questions];
+  const head = ['Naam', 'E-mail', 'Bedrijf', 'Functie', 'Registratietype', 'Status', 'Uitgenodigd op', 'Herinnerd op', ...(req ? ['Aangevraagd op'] : []), 'Aangemeld op', 'Ingecheckt op', 'Aangemeld via', 'Op deelnemerslijst', 'Sessies', 'Aangemeld door', 'Code', 'Badge geprint op', 'Testaanmelding', ...questions];
   const rows = all.map((g) => [g.name, g.email, g.company, g.job_title, g.type, statusOf(g)[0], stamp(g.invited_at), stamp(g.reminded_at), ...(req ? [isRequest(g) ? stamp(g.registered_at) : ''] : []), isRequest(g) ? '' : stamp(g.registered_at), stamp(g.checked_in_at),
-    g.order_id ? SOURCE[g.source] || g.source || '' : '', g.order_id ? yn(g.network) : '', g.code || '', stamp(g.badge_printed_at), g.is_test ? 'Ja' : '', ...questions.map((q) => answer((g.custom || {})[q]))]);
+    g.order_id ? SOURCE[g.source] || g.source || '' : '', g.order_id ? yn(g.network) : '', Array.isArray(g.sessions) ? g.sessions.join(' | ') : '', g.registered_by_name || '', g.code || '', stamp(g.badge_printed_at), g.is_test ? 'Ja' : '', ...questions.map((q) => answer((g.custom || {})[q]))]);
   csvDownload(`gasten-${e.slug}-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...rows]);
   toast(`${people(all.length)} geëxporteerd.`);
 }

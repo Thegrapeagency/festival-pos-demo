@@ -38,6 +38,10 @@
   var reopen = false;       // afgemeld via de uitnodiging, maar wil zich toch aanmelden
   var prefilled = false;
   var askDecline = params.get('afmelden') === '1'; // link 'Ik kan er niet bij zijn' uit de uitnodigingsmail: eerst bevestigen
+  var sessPicker = null, sessLang = ''; // keuzelijst van het programma (sessies.js)
+  var colleagues = [];      // blokken 'collega mee aanmelden': { box, legend, remove, name, email, job, jobWrap, company }
+  var colSeq = 0;
+  var pendingCount = 1;     // voor hoeveel personen de aanvraag of wachtlijst geldt
 
   var DICT = {
     nl: {
@@ -110,7 +114,35 @@
       waitlistDoneTitle: 'Je staat op de wachtlijst',
       waitlistDoneText: 'Je hebt nog geen plek. Komt er een plek vrij, dan krijg je een mail met je bevestiging en je QR-code. Er is nu een mail naar je onderweg waarin staat dat je op de wachtlijst staat.',
       pendingTitle: 'Je aanvraag is in behandeling',
-      pendingText: 'Je hebt je al opgegeven. Je hoeft niets te doen: je krijgt een mail zodra je aanmelding is bevestigd of er een plek voor je is.'
+      pendingText: 'Je hebt je al opgegeven. Je hoeft niets te doen: je krijgt een mail zodra je aanmelding is bevestigd of er een plek voor je is.',
+      // programma (sessies kiezen)
+      programTitle: 'Kies je programma', programHint: 'Je kunt je keuze tot de start van het event nog wijzigen op je aanmelding.',
+      programDropped: 'Deze sessie is intussen vol: {titles}. Kies een andere.', programDroppedMany: 'Deze sessies zijn intussen vol: {titles}. Kies andere.',
+      e_session_full: 'Een sessie die je koos is net vol geraakt. Kies een andere.',
+      e_session_round: 'Je hebt twee sessies in dezelfde ronde gekozen. Kies er per ronde één.',
+      e_session_unknown: 'Het programma is gewijzigd. Kijk je keuze na en probeer het opnieuw.',
+      // collega mee aanmelden
+      colTitle: 'Collega mee aanmelden', colHint: 'Elke collega krijgt een eigen bevestiging per mail en kan daar zelf sessies kiezen.',
+      colHintPlain: 'Elke collega krijgt een eigen bevestiging per mail, met een eigen QR-code.',
+      colAdd: 'Collega toevoegen', colAddMore: 'Nog een collega toevoegen', colMax: 'Je kunt hoogstens {n} collega\'s mee aanmelden.', colMax1: 'Je kunt één collega mee aanmelden.',
+      colN: 'Collega {i}', colRemove: 'Verwijderen', colRemoveN: 'Collega {i} verwijderen',
+      colCompany: 'Bedrijf: {company} (overgenomen van jouw aanmelding)', colCompanyEmpty: 'Het bedrijf nemen we over van jouw aanmelding.',
+      errColName: 'Vul de naam van je collega in.', errColEmail: 'Vul een geldig e-mailadres van je collega in.',
+      errColSelf: 'Dit is je eigen e-mailadres. Vul het adres van je collega in.', errColDouble: 'Dit adres staat er al bij. Elke collega heeft een eigen e-mailadres nodig.',
+      errColTooMany: 'Je hebt meer collega\'s toegevoegd dan er mee kunnen. Verwijder er {n}.',
+      orderN: 'Meld {n} personen aan', orderTestN: 'Testaanmelding voor {n} personen', orderRequestN: 'Aanvraag versturen voor {n} personen', orderWaitlistN: 'Zet {n} personen op de wachtlijst',
+      freeNoteN: 'Iedereen krijgt direct een eigen bevestiging per mail, met een eigen QR-code voor de ingang.',
+      approvalNoteN: '{org} bevestigt de aanmeldingen eerst. Daarna krijgt iedereen een mail met een eigen QR-code voor de ingang.',
+      waitlistNoteN: 'Er is op dit moment geen plek. Jullie komen alle {n} op de wachtlijst en krijgen een mail zodra er plek is.',
+      requestDoneTitleN: 'De aanvraag voor {n} personen is binnen',
+      requestDoneTextN: 'De aanvraag geldt voor jou en voor de collega\'s die je hebt opgegeven. {org} bekijkt hem. Na de bevestiging krijgt iedereen een eigen mail met een QR-code voor de ingang.',
+      waitlistDoneTitleN: 'Jullie staan met {n} personen op de wachtlijst',
+      waitlistDoneTextN: 'Dat geldt voor jou en voor de collega\'s die je hebt opgegeven: niemand heeft nog een plek. Komt er plek vrij, dan krijgt wie aan de beurt is een eigen mail met bevestiging en QR-code.',
+      e_too_many_colleagues: 'Je hebt meer collega\'s toegevoegd dan er mee kunnen.',
+      e_colleague_duplicate: 'Een e-mailadres staat er twee keer bij. Elke persoon heeft een eigen adres nodig.',
+      e_colleague_name: 'Bij een collega ontbreekt de naam.', e_colleague_email: 'Bij een collega klopt het e-mailadres niet.',
+      e_colleagues_free_only: 'Een collega mee aanmelden kan alleen bij een gratis aanmelding. Verwijder de collega\'s of kies een andere deelname.',
+      e_colleague_failed: 'Aanmelden lukte niet voor een van je collega\'s. Er is niemand aangemeld. Kijk de gegevens na en probeer het opnieuw.'
     },
     en: {
       loading: 'Loading shop', tickets: 'Tickets', yourOrder: 'Your order', codeLabel: 'Discount code', apply: 'Apply',
@@ -181,7 +213,33 @@
       waitlistDoneTitle: 'You are on the waiting list',
       waitlistDoneText: 'You do not have a place yet. If one becomes available, you get an email with your confirmation and your QR code. An email is on its way to you now, saying that you are on the waiting list.',
       pendingTitle: 'Your request is being reviewed',
-      pendingText: 'You have already signed up. There is nothing you need to do: you get an email as soon as your registration is confirmed or a place becomes available.'
+      pendingText: 'You have already signed up. There is nothing you need to do: you get an email as soon as your registration is confirmed or a place becomes available.',
+      programTitle: 'Choose your programme', programHint: 'You can change your choice on your registration until the event starts.',
+      programDropped: 'This session has filled up in the meantime: {titles}. Please choose another.', programDroppedMany: 'These sessions have filled up in the meantime: {titles}. Please choose others.',
+      e_session_full: 'A session you chose has just filled up. Please choose another.',
+      e_session_round: 'You chose two sessions in the same round. Choose one per round.',
+      e_session_unknown: 'The programme has changed. Check your choice and try again.',
+      colTitle: 'Register a colleague too', colHint: 'Each colleague gets their own confirmation by email and can choose sessions there.',
+      colHintPlain: 'Each colleague gets their own confirmation by email, with their own QR code.',
+      colAdd: 'Add a colleague', colAddMore: 'Add another colleague', colMax: 'You can register up to {n} colleagues.', colMax1: 'You can register one colleague.',
+      colN: 'Colleague {i}', colRemove: 'Remove', colRemoveN: 'Remove colleague {i}',
+      colCompany: 'Company: {company} (taken from your registration)', colCompanyEmpty: 'We take the company from your registration.',
+      errColName: 'Please enter the name of your colleague.', errColEmail: 'Please enter a valid email address for your colleague.',
+      errColSelf: 'This is your own email address. Enter the address of your colleague.', errColDouble: 'This address is already listed. Each colleague needs their own email address.',
+      errColTooMany: 'You added more colleagues than allowed. Remove {n}.',
+      orderN: 'Register {n} people', orderTestN: 'Test registration for {n} people', orderRequestN: 'Send request for {n} people', orderWaitlistN: 'Put {n} people on the waiting list',
+      freeNoteN: 'Everyone gets their own confirmation by email right away, with their own QR code for the entrance.',
+      approvalNoteN: '{org} confirms the registrations first. After that everyone gets an email with their own QR code for the entrance.',
+      waitlistNoteN: 'There are no places left right now. All {n} of you join the waiting list and get an email as soon as there is a place.',
+      requestDoneTitleN: 'We have received the request for {n} people',
+      requestDoneTextN: 'The request covers you and the colleagues you entered. {org} is reviewing it. Once confirmed, everyone gets their own email with a QR code for the entrance.',
+      waitlistDoneTitleN: 'All {n} of you are on the waiting list',
+      waitlistDoneTextN: 'This covers you and the colleagues you entered: nobody has a place yet. When a place becomes available, whoever is next gets their own email with a confirmation and QR code.',
+      e_too_many_colleagues: 'You added more colleagues than allowed.',
+      e_colleague_duplicate: 'An email address is listed twice. Each person needs their own address.',
+      e_colleague_name: 'A colleague is missing a name.', e_colleague_email: 'The email address of a colleague is not valid.',
+      e_colleagues_free_only: 'Registering a colleague is only possible with a free registration. Remove the colleagues or choose another option.',
+      e_colleague_failed: 'Registration failed for one of your colleagues. Nobody has been registered. Check the details and try again.'
     }
   };
   function t(key, vars) {
@@ -586,11 +644,18 @@
     // Wachtlijst (het gekozen type is vol) of eerst goedkeuren (gratis keuze): de gast doet een aanvraag in plaats van een aanmelding.
     var pick = pickedType(), reg = data.reg || {};
     var mode = pick && waitPick(pick) ? 'waitlist' : reg.approval === true && tt.total === 0 && (pick ? !pick.price_cents : free) ? 'approval' : '';
+    renderColleagues();
+    // Met collega's erbij telt de knop mee: "Meld 3 personen aan".
+    var people = 1 + sentColleagues().length, group = people > 1;
     if (!busy) {
       btn.disabled = blocked;
-      btn.textContent = mode === 'waitlist' ? t('orderWaitlist') : mode === 'approval' ? t('orderRequest') : demo ? t('orderTest') : tt.total > 0 ? t('orderPay') + ' · ' + T.euro(tt.total) : t('order');
+      btn.textContent = group
+        ? t(mode === 'waitlist' ? 'orderWaitlistN' : mode === 'approval' ? 'orderRequestN' : demo ? 'orderTestN' : 'orderN', { n: people })
+        : mode === 'waitlist' ? t('orderWaitlist') : mode === 'approval' ? t('orderRequest') : demo ? t('orderTest') : tt.total > 0 ? t('orderPay') + ' · ' + T.euro(tt.total) : t('order');
     }
-    $('paynote').textContent = mode === 'waitlist' ? t('waitlistNote') : mode === 'approval' ? t('approvalNote', { org: cap(orgName()) }) : demo ? t('testNote') : tt.total > 0 ? t('payNote') : t('freeNote');
+    $('paynote').textContent = group
+      ? (mode === 'waitlist' ? t('waitlistNoteN', { n: people }) : mode === 'approval' ? t('approvalNoteN', { org: cap(orgName()) }) : demo ? t('testNote') : t('freeNoteN'))
+      : mode === 'waitlist' ? t('waitlistNote') : mode === 'approval' ? t('approvalNote', { org: cap(orgName()) }) : demo ? t('testNote') : tt.total > 0 ? t('payNote') : t('freeNote');
     var ic = $('paynote-icon'); ic.textContent = ''; ic.appendChild(T.icon(mode ? 'clock' : tt.total > 0 && !demo ? 'lock' : 'check'));
     $('decline-row').hidden = inviteState !== 'invited';
 
@@ -613,6 +678,106 @@
     updateSticky();
     reportHeight();
   }
+
+  // ---------- programma: sessies kiezen ----------
+  function hasSessions() { return REG && !!data && Array.isArray(data.sessions) && data.sessions.length > 0 && !!window.EntreeSessies; }
+  // Tekent de keuzelijst (of ververst hem met behoud van de keuze). Geeft de titels terug van keuzes die vervielen omdat de sessie vol is.
+  function renderProgram() {
+    var wrap = $('program-wrap');
+    if (!hasSessions()) { wrap.hidden = true; return []; }
+    wrap.hidden = false;
+    if (sessPicker && sessLang === lang) return sessPicker.set(data.sessions);
+    var selected = sessPicker ? sessPicker.value() : [];
+    sessPicker = window.EntreeSessies.picker({ sessions: data.sessions, selected: selected, lang: lang, prefix: 'prog', onChange: function () {
+      if (!$('order-form').querySelector('[aria-invalid]')) $('order-msg').textContent = '';
+      reportHeight();
+    } });
+    sessLang = lang;
+    var box = $('program'); box.textContent = ''; box.appendChild(sessPicker.node);
+    return [];
+  }
+
+  // ---------- collega mee aanmelden ----------
+  function colMax() {
+    var n = REG && data && data.reg ? parseInt(data.reg.colleagues, 10) : 0;
+    return n > 0 ? Math.min(9, n) : 0;
+  }
+  // Alleen bij een gratis keuze: een betaald type loopt per persoon via de betaling.
+  function colAllowed() {
+    if (!colMax()) return false;
+    var pick = pickedType();
+    return pick ? !pick.price_cents : allFree();
+  }
+  function sentColleagues() { return colAllowed() ? colleagues : []; }
+  function colField(id, labelText, type, optional) {
+    var box = el('div', 'field'), l = el('label'); l.htmlFor = id;
+    var lt = el('span', null, labelText); l.appendChild(lt);
+    var mark;
+    if (optional) { mark = el('span', 'opt', t('optional')); }
+    else { mark = el('span', 'req', '*'); mark.setAttribute('aria-hidden', 'true'); }
+    l.appendChild(mark);
+    var input = el('input', 'input'); input.id = id; input.type = type; input.maxLength = type === 'email' ? 254 : 120;
+    input.autocomplete = 'off';
+    if (type === 'email') { input.inputMode = 'email'; input.autocapitalize = 'none'; input.spellcheck = false; }
+    if (!optional) { input.required = true; input.setAttribute('aria-required', 'true'); }
+    var err = el('div', 'fielderr'); err.id = id + '-err';
+    input.setAttribute('aria-describedby', err.id);
+    box.appendChild(l); box.appendChild(input); box.appendChild(err);
+    return { box: box, input: input, label: lt, mark: mark };
+  }
+  function addColleague() {
+    if (colleagues.length >= colMax()) return;
+    var id = 'col-' + (++colSeq);
+    var box = el('fieldset', 'colleague');
+    var legend = el('legend'); box.appendChild(legend);
+    var name = colField(id + '-name', t('name'), 'text', false);
+    var email = colField(id + '-email', t('email'), 'email', false);
+    var job = colField(id + '-job', t('jobTitle'), 'text', true);
+    var company = el('p', 'small muted colleague-company');
+    var remove = el('button', 'linkbtn colleague-remove'); remove.type = 'button';
+    box.appendChild(name.box); box.appendChild(email.box); box.appendChild(job.box); box.appendChild(company); box.appendChild(remove);
+    var c = { box: box, legend: legend, remove: remove, name: name, email: email, job: job, company: company };
+    remove.addEventListener('click', function () {
+      var i = colleagues.indexOf(c);
+      if (i > -1) colleagues.splice(i, 1);
+      box.remove();
+      renderSummary();
+      try { (colleagues[i] ? colleagues[i].name.input : $('colleague-add')).focus(); } catch (e) {}
+    });
+    colleagues.push(c);
+    $('colleagues').appendChild(box);
+    renderSummary();
+    try { name.input.focus(); } catch (e) {}
+  }
+  function renderColleagues() {
+    var wrap = $('colleagues-wrap'), max = colMax(), on = colAllowed();
+    wrap.hidden = !on;
+    if (!on) return;
+    $('colleagues-title').textContent = t('colTitle');
+    $('colleagues-hint').textContent = t(hasSessions() ? 'colHint' : 'colHintPlain');
+    var jobOff = (data.reg || {}).job_title === 'off';
+    var companyOn = !$('company-wrap').hidden, company = companyOn ? $('company').value.trim() : '';
+    colleagues.forEach(function (c, i) {
+      c.legend.textContent = t('colN', { i: i + 1 });
+      c.remove.textContent = t('colRemove');
+      c.remove.setAttribute('aria-label', t('colRemoveN', { i: i + 1 }));
+      c.name.label.textContent = t('name'); c.email.label.textContent = t('email'); c.job.label.textContent = t('jobTitle');
+      c.job.mark.textContent = t('optional');
+      c.job.box.hidden = jobOff;
+      c.company.hidden = !companyOn;
+      c.company.textContent = company ? t('colCompany', { company: company }) : t('colCompanyEmpty');
+    });
+    var add = $('colleague-add'), full = colleagues.length >= max;
+    add.textContent = '';
+    add.appendChild(T.icon('plus'));
+    add.appendChild(el('span', null, t(colleagues.length ? 'colAddMore' : 'colAdd')));
+    add.hidden = full;
+    var note = $('colleague-max');
+    note.hidden = !full;
+    note.textContent = max === 1 ? t('colMax1') : t('colMax', { n: max });
+  }
+  $('colleague-add').addEventListener('click', addColleague);
+  $('company').addEventListener('input', function () { if (REG && data && colleagues.length) renderColleagues(); });
 
   function renderInvite() {
     var box = $('invite'), inv = data.invite;
@@ -642,8 +807,9 @@
     var reg = data.reg || {}, closed = reg.closed === 'credits' || reg.closed === 'deadline' ? reg.closed : '';
     var title = '', text = '', acts = [];
     if (pendingDone) {
-      title = t(pendingDone === 'waitlist' ? 'waitlistDoneTitle' : 'requestDoneTitle');
-      text = t(pendingDone === 'waitlist' ? 'waitlistDoneText' : 'requestDoneText', { org: cap(orgName()) });
+      var grp = pendingCount > 1 ? 'N' : '';
+      title = t((pendingDone === 'waitlist' ? 'waitlistDoneTitle' : 'requestDoneTitle') + grp, { n: pendingCount });
+      text = t((pendingDone === 'waitlist' ? 'waitlistDoneText' : 'requestDoneText') + grp, { org: cap(orgName()), n: pendingCount });
       closed = '';
     } else if (inviteState === 'pending') {
       title = t('pendingTitle'); text = t('pendingText');
@@ -705,7 +871,10 @@
     if (REG && data.state !== 'offline') {
       if (!regNotice()) {
         $('cols').hidden = false; $('notice').hidden = true;
-        renderInvite(); renderTypes(); renderRegFields(); renderFields(); renderSummary();
+        renderInvite(); renderTypes(); renderRegFields(); renderFields();
+        var gone = renderProgram();
+        renderSummary();
+        if (gone.length && sessPicker) sessPicker.error(t(gone.length > 1 ? 'programDroppedMany' : 'programDropped', { titles: gone.join(', ') }));
       }
     } else if (data.state === 'offline') {
       $('cols').hidden = true; $('notice').hidden = false;
@@ -799,6 +968,17 @@
       var empty = n.type === 'checkbox' ? !n.checked : !n.value.trim();
       check(n, $(n.id + '-err'), n.required && empty ? t('errRequired') : '');
     });
+    if (REG) {
+      // Collega's: naam, geldig adres, en geen adres dat er al staat (ook niet dat van de aanmelder).
+      var mailOk = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/, seen = {};
+      if (mailOk.test(email)) seen[email.toLowerCase()] = 'self';
+      sentColleagues().forEach(function (c) {
+        var cn = c.name.input.value.trim(), ce = c.email.input.value.trim(), k = ce.toLowerCase();
+        check(c.name.input, $(c.name.input.id + '-err'), cn.length < 2 ? t('errColName') : '');
+        check(c.email.input, $(c.email.input.id + '-err'), !mailOk.test(ce) ? t('errColEmail') : seen[k] === 'self' ? t('errColSelf') : seen[k] ? t('errColDouble') : '');
+        if (mailOk.test(ce) && !seen[k]) seen[k] = 'col';
+      });
+    }
     if (!$('terms-wrap').hidden) check($('terms'), $('terms-err'), $('terms').checked ? '' : t('errTerms'));
     else setErr($('terms'), $('terms-err'), '');
     if (first) first.focus();
@@ -834,9 +1014,12 @@
     if (busy || !data) return;
     var msg = $('order-msg'); msg.textContent = '';
     $('fallback').hidden = true;
+    if (sessPicker) sessPicker.error('');
     if (!validate()) { msg.textContent = t('errForm'); return; }
     var tt = totals();
     if (!tt.units) return;
+    var cols = REG ? sentColleagues() : [];
+    if (cols.length > colMax()) { msg.textContent = t('errColTooMany', { n: cols.length - colMax() }); return; }
     var custom = {};
     Array.prototype.forEach.call($('fields').querySelectorAll('[data-key]'), function (n) {
       custom[n.getAttribute('data-key')] = n.type === 'checkbox' ? (n.checked ? 'ja' : '') : n.value.trim();
@@ -860,6 +1043,12 @@
       if (uToken) body.u = uToken;
       var chosen = pickedType();
       if (chosen && waitPick(chosen)) body.waitlist = true;
+      if (hasSessions() && sessPicker) body.sessions = sessPicker.value();
+      if (cols.length) {
+        body.colleagues = cols.map(function (c) {
+          return { name: c.name.input.value.trim(), email: c.email.input.value.trim(), job_title: c.job.box.hidden ? '' : c.job.input.value.trim() };
+        });
+      }
     }
 
     var btn = $('submit');
@@ -875,14 +1064,28 @@
       // Aanvraag of wachtlijst: er is nog geen aanmelding, dus geen doorsturen. De eindstaat staat op de pagina zelf.
       if (REG && r.ok && d.ok && !url && (d.pending === 'approval' || d.pending === 'waitlist')) {
         pendingDone = d.pending; busy = false;
+        pendingCount = 1 + (typeof d.colleagues === 'number' && d.colleagues >= 0 ? d.colleagues : cols.length);
         renderAll();
         try { window.scrollTo(0, 0); $('notice-title').focus(); } catch (e) {}
         return;
       }
       if (r.ok && d.ok && url) { goTo(url); setTimeout(done, 6000); return; }
       var code = String(d.code || '');
-      msg.textContent = (REG && DICT.nl['e_' + code] ? t('e_' + code) : '') || d.error || t('errGeneric');
+      // Bij een volle sessie of een collega bij wie het niet lukt, noemt de server om wie of wat het gaat: die melding gaat voor.
+      var serverFirst = REG && /^(session_full|colleague_failed)$/.test(code) && typeof d.error === 'string' && d.error;
+      msg.textContent = serverFirst || (REG && DICT.nl['e_' + code] ? t('e_' + code) : '') || d.error || t('errGeneric');
       done();
+      // Programma veranderd of een sessie vol: shop verversen zodat dat zichtbaar is, met de melding bij de keuzelijst.
+      if (REG && /^session_(full|round|unknown)$/.test(code)) {
+        var sessMsg = msg.textContent;
+        load(activeCode).then(function () {
+          if (!sessPicker || $('program-wrap').hidden) return;
+          sessPicker.error(sessMsg);
+          try { $('program-title').focus(); $('program-wrap').scrollIntoView({ block: 'center' }); } catch (e) {}
+        });
+      }
+      if (REG && code === 'too_many_colleagues') load(activeCode);
+      if (REG && /^colleague_(name|email|duplicate|failed)$/.test(code) && cols[0]) { try { cols[0].name.input.focus(); } catch (e) {} }
       if (REG && code === 'missing_company' && !$('company-wrap').hidden) { setErr($('company'), $('company-err'), t('errCompany')); $('company').focus(); }
       if (REG && code === 'missing_job_title' && !$('job-wrap').hidden) { setErr($('job_title'), $('job_title-err'), t('errJob')); $('job_title').focus(); }
       // aanmelden kan intussen gesloten zijn: pagina verversen zodat dat zichtbaar is

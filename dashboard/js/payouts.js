@@ -4,6 +4,7 @@
 import { rpc, fn } from './api.js';
 import { h, icon, toast, toastErr, guard, field, setError, badge, notice, empty, spinner, confirmDialog, euro, num, fmtDate, copyText, csvDownload, BRAND } from './ui.js';
 import { S, loadState } from './store.js';
+import { platformBilling } from './platformbilling.js';
 
 // ---------- IBAN ----------
 export const ibanClean = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -256,13 +257,15 @@ function customerViewCard() {
 export function viewPlatform() {
   const root = h('div', { class: 'page page-wide' }, spinner('Uitbetalingen laden'));
   const view = customerViewCard();
+  // Tegoed afrekenen (Mollie-sleutel, facturen) laadt los van de uitbetalingen en blijft staan als die opnieuw laden.
+  const billing = platformBilling();
   const head = (extra) => [view, h('div', { class: 'page-head' }, h('div', null, h('p', { class: 'eyebrow' }, 'Platformbeheer'), h('h1', null, 'Uitbetalingen'), extra || null))];
   async function load() {
     let d;
     try { d = await rpc('entree_platform_payouts'); } catch (e) {
       if (e.code === 'session') return;
       put(root, head(), h('div', { class: 'card pad center-card' }, h('h2', null, 'Dit laden lukte niet'), h('p', { class: 'muted' }, e.message),
-        h('div', { class: 'row center' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { put(root, spinner('Uitbetalingen laden')); load(); } }, 'Opnieuw proberen'))));
+        h('div', { class: 'row center' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { put(root, spinner('Uitbetalingen laden')); load(); } }, 'Opnieuw proberen'))), billing);
       return;
     }
     const due = Array.isArray(d.due) ? d.due : [], recent = Array.isArray(d.recent) ? d.recent : [];
@@ -347,7 +350,8 @@ export function viewPlatform() {
         ? h('div', { class: 'card table-wrap' }, h('table', { class: 'dtable', id: 'platform-recent' },
           h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Datum'), h('th', { scope: 'col' }, 'Organisatie'), h('th', { scope: 'col', class: 'num' }, 'Bedrag'), h('th', { scope: 'col', class: 'num' }, 'Bestellingen'), h('th', { scope: 'col' }, 'Kenmerk'), h('th', { scope: 'col' }, 'Rekening'))),
           h('tbody', null, recentRows)))
-        : h('div', { class: 'card' }, empty('wallet', 'Nog niets vastgelegd', 'Zodra je een uitbetaling vastlegt, staat hij hier met zijn kenmerk.')));
+        : h('div', { class: 'card' }, empty('wallet', 'Nog niets vastgelegd', 'Zodra je een uitbetaling vastlegt, staat hij hier met zijn kenmerk.')),
+      billing);
   }
   load();
   return root;
