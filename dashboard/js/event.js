@@ -1,6 +1,6 @@
 // Eén event: kader met tabs, en de tabs Overzicht, Gegevens, Tickets,
 // Kortingscodes, Vragen, Op je site, Trackinglinks en Scannen.
-// Een registratie-event (zakelijk) gebruikt dezelfde tabs met andere woorden, plus Gasten en Badges.
+// Een registratie-event (zakelijk) gebruikt dezelfde tabs met andere woorden, plus Programma, Gasten, Badges en Enquête.
 import { rpc, BASE } from './api.js';
 import { h, icon, toast, guard, field, toggle, setError, badge, notice, empty, openModal, confirmDialog, euro, euroShort, centsToInput, parseEuro, num, intOrNull,
   fmtDate, fmtShort, toLocalInput, fromLocalInput, copyRow, copyText, qrNode, qrDownloadSvg, qrDownloadPng } from './ui.js';
@@ -12,6 +12,8 @@ import { tabTracking } from './tracking.js';
 import { tabGuests } from './guests.js';
 import { tabBadges } from './badges.js';
 import { regSettingsCard, kindCard } from './reg.js';
+import { tabProgram } from './program.js';
+import { tabSurvey } from './survey.js';
 
 const TABS = [
   ['overzicht', 'Overzicht', 'chart'], ['gegevens', 'Gegevens', 'calendar'], ['tickets', 'Tickets', 'ticket'], ['codes', 'Kortingscodes', 'tag'],
@@ -23,10 +25,10 @@ function tabsFor() {
   // Een betaald type dat uit staat en nooit besteld is, telt niet mee.
   const paid = S.ev.types.some((t) => t.price_cents > 0 && (t.active || t.sold > 0));
   return [
-    ['overzicht', 'Overzicht', 'chart'], ['gegevens', 'Gegevens', 'calendar'], ['tickets', 'Registratietypes', 'ticket'], ['gasten', 'Gasten', 'users'], ['badges', 'Badges', 'idcard'],
+    ['overzicht', 'Overzicht', 'chart'], ['gegevens', 'Gegevens', 'calendar'], ['tickets', 'Registratietypes', 'ticket'], ['programma', 'Programma', 'clock'], ['gasten', 'Gasten', 'users'], ['badges', 'Badges', 'idcard'],
     paid ? ['codes', 'Kortingscodes', 'tag'] : null,
     ['huisstijl', 'Huisstijl', 'palette'], ['vragen', 'Vragen', 'help'], ['site', 'Op je site', 'code'],
-    paid ? ['bestellingen', 'Bestellingen', 'list'] : null, ['scannen', 'Inchecken', 'scan'],
+    paid ? ['bestellingen', 'Bestellingen', 'list'] : null, ['scannen', 'Inchecken', 'scan'], ['enquete', 'Enquête', 'star'],
   ].filter(Boolean);
 }
 
@@ -51,7 +53,7 @@ export function viewEvent(tab) {
     ? h('a', { class: 'btn', href: shopUrl(e.slug), target: '_blank', rel: 'noopener' }, icon('external', 16), reg ? 'Bekijk aanmeldpagina' : 'Bekijk shop')
     : h('a', { class: 'btn', href: previewUrl(e), target: '_blank', rel: 'noopener' }, icon('eye', 16), 'Bekijk voorbeeld');
   const meta = [e.starts_at ? fmtDate(e.starts_at) : 'Nog geen datum', e.location].filter(Boolean).join(' · ');
-  const body = { overzicht: tabOverview, gegevens: tabDetails, tickets: tabTickets, codes: tabCodes, huisstijl: tabBrand, vragen: tabQuestions, site: tabSite, trackinglinks: tabTracking, bestellingen: tabOrders, scannen: tabScan, gasten: tabGuests, badges: tabBadges }[tab]();
+  const body = { overzicht: tabOverview, gegevens: tabDetails, tickets: tabTickets, codes: tabCodes, huisstijl: tabBrand, vragen: tabQuestions, site: tabSite, trackinglinks: tabTracking, bestellingen: tabOrders, scannen: tabScan, gasten: tabGuests, badges: tabBadges, programma: tabProgram, enquete: tabSurvey }[tab]();
   setTimeout(() => { const on = nav.querySelector('.is-on'); if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - 16; }, 0);
   return h('div', { class: 'page page-event' },
     h('a', { class: 'back', href: '#/' }, icon('left', 16), 'Alle events'),

@@ -61,6 +61,8 @@ function leeg(orgNaam) {
     events: [], types: [], codes: [], scan_links: [], orders: [], links: [], payouts: [],
     // Zakelijke events: soort en instellingen per event, de uitnodigingslijst en het tegoed (elke wijziging is een regel).
     kinds: {}, regs: {}, invites: [], mailings: [], requests: [],
+    // Programma (sessies en de keuzes van gasten) en de enquête per event (instellingen, reacties, wie heeft ingevuld, wanneer verstuurd).
+    sessions: [], choices: [], surveys: {}, surveyAnswers: [], surveyDone: [], surveySent: {}, platformMollie: null,
     credits: { ledger: [{ created_at: iso(Date.now() - 40 * DAG), delta: GRATIS, reason: 'admin', label: `${GRATIS} gratis aanmeldingen bij je account` }], purchases: [] },
   };
 }
@@ -233,7 +235,6 @@ function bouwActief() {
 const BEDRIJVEN = ['Bouwgroep Noord', 'Van Dijk Installatietechniek', 'Gemeente Voorbeeldstad', 'Studio Kade', 'Hofman & Partners', 'Woonstichting De Linde', 'Ingenieursbureau Delta',
   'Groenrijk Advies', 'Meridiaan Architecten', 'Stadsregio Oost', 'Kozijn & Co', 'Betonwerk Midden', 'Lumen Energie', 'Hogeschool Voorbeeldstad'];
 const FUNCTIES = ['Projectleider', 'Directeur', 'Adviseur duurzaamheid', 'Architect', 'Inkoper', 'Beleidsmedewerker', 'Werkvoorbereider', 'Accountmanager', 'Programmamanager', 'Constructeur', 'Docent bouwkunde', 'Bestuurder'];
-const VRAAG_SESSIE = 'Welke sessie wil je volgen?', SESSIES = ['Houtbouw in de praktijk', 'Hergebruik van beton', 'Materialenpaspoort'];
 function bouwZakelijk() {
   const r = reeks(20261129);
   const nu = Date.now(), vandaag = middernacht(nu);
@@ -247,11 +248,11 @@ function bouwZakelijk() {
       brand: { primary: '#1d5c4d', bg: '#f6f4ee', surface: '#ffffff', text: '#1f2a27', font_heading: 'Barlow Condensed', font_body: 'Barlow', radius: 4, logo_url: LOGO.replace('%23c8553d', '%231d5c4d'), layout: 'list' },
       intro: 'Meld je aan voor de Kennisdag. Deelname is gratis, het aantal plekken is beperkt.',
       ticket_note: 'Neem je QR-code mee. Bij de balie ligt je badge klaar.', website_url: 'https://example.com', contact_email: 'info@example.com', lang: 'nl', show_remaining: false,
-      fields: [{ key: 'vdieet', label: VRAAG_DIEET, type: 'text', required: false, options: [] }, { key: 'vsessie', label: VRAAG_SESSIE, type: 'select', required: true, options: SESSIES.slice() }],
+      fields: [{ key: 'vdieet', label: VRAAG_DIEET, type: 'text', required: false, options: [] }],
     },
   });
   d.kinds[ev.id] = 'registratie';
-  d.regs[ev.id] = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: iso(start - 2 * UUR), welcome: 'Parkeren kan gratis op het terrein van De Fabriek. De inloop begint om 12:30 uur.', approval: true, waitlist: true,
+  d.regs[ev.id] = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: iso(start - 2 * UUR), welcome: 'Parkeren kan gratis op het terrein van De Fabriek. De inloop begint om 12:30 uur.', approval: true, waitlist: true, colleagues: 2,
     badge: { format: 'a6', show_company: true, show_job: true, show_type: true, show_qr: true, accent: 'type' } };
   const soort = (id, name, capacity, description) => {
     const t = { id, event_id: ev.id, name, description, price_cents: 0, capacity, min_per_order: 1, max_per_order: 1, admits: 1, hidden: false, vat_rate: 21, valid_label: '', active: true, sort: d.types.length + 1, sale_starts_at: null, sale_ends_at: null };
@@ -270,6 +271,7 @@ function bouwZakelijk() {
   // Veertig mensen: 14 aangemeld, 6 ingecheckt, 8 uitgenodigd, 4 afgemeld, 5 nog niet uitgenodigd, 3 geannuleerd.
   const STATUS = [].concat(Array(14).fill('registered'), Array(6).fill('checked_in'), Array(8).fill('invited'), Array(4).fill('declined'), Array(5).fill('new'), Array(3).fill('cancelled'));
   const zonderUitnodiging = new Set([3, 9, 12, 17]);   // meldden zich aan via de algemene link
+  const opRij = {};
   STATUS.forEach((status, i) => {
     const naam = `${VOORNAMEN[i % VOORNAMEN.length]} ${ACHTERNAMEN[(i * 7 + 3 + Math.floor(i / VOORNAMEN.length) * 5) % ACHTERNAMEN.length]}`;
     const mens = { name: naam, email: slugify(naam).replace(/-/g, '.') + '@example.com', company: BEDRIJVEN[(i * 5 + 2) % BEDRIJVEN.length], job_title: i % 9 === 4 ? '' : FUNCTIES[(i * 3 + 1) % FUNCTIES.length] };
@@ -285,7 +287,7 @@ function bouwZakelijk() {
     }
     if (!['registered', 'checked_in', 'cancelled'].includes(status)) return;
     const wanneer = Math.min(nu - 3 * UUR, (inv ? uitgenodigd : vandaag - 15 * DAG) + (0.2 + r() * 9) * DAG);
-    const custom = { [VRAAG_SESSIE]: SESSIES[i % SESSIES.length] };
+    const custom = {};
     if (i % 5 === 2) custom[VRAAG_DIEET] = DIEET[i % DIEET.length];
     const o = {
       id: nieuwId('order'), event_id: ev.id, order_token: tekens(r, 32, HEX), status: 'paid', is_test: false, buyer_name: mens.name, buyer_email: mens.email,
@@ -295,7 +297,7 @@ function bouwZakelijk() {
       tickets: [{ id: nieuwId('ticket'), code: tekens(r, 12, CODE), status: 'valid', holder_name: mens.name, used_at: null, type_id: type.id, badge_printed_at: null }],
       company: mens.company, job_title: mens.job_title, network: i % 4 !== 3, invite_id: inv ? inv.id : null, reg_cancelled: false,
     };
-    d.orders.push(o);
+    d.orders.push(o); opRij[i] = o;
     d.credits.ledger.push({ created_at: o.paid_at, delta: -1, reason: 'registration', label: `${mens.name} · ${ev.name}` });
     if (inv) { inv.status = 'registered'; inv.order_id = o.id; }
     const t = o.tickets[0];
@@ -312,11 +314,37 @@ function bouwZakelijk() {
   [['Noor van Leeuwen', 'Atelier Rond', 'Ontwerper', deelnemer, 'pending', 26], ['Ruben Achterberg', 'Sloopwerken Zuid', 'Bedrijfsleider', deelnemer, 'pending', 9], ['Fenna Kooistra', 'Provincie Voorbeeld', '', deelnemer, 'pending', 4],
     ['Thijs Molenaar', 'Vakblad Bouwwereld', 'Redacteur', pers, 'waitlist', 50], ['Iris Verbeek', 'Cobouw Regio', 'Journalist', pers, 'waitlist', 31], ['Stef Brouwer', 'Onbekend BV', 'Verkoper', deelnemer, 'rejected', 70]].forEach(([name, company, job_title, type, status, uur], i) => {
     d.requests.push({ id: nieuwId('aanvraag'), event_id: ev.id, name, email: slugify(name).replace(/-/g, '.') + '@example.com', company, job_title, type_id: type.id, status, created_at: iso(nu - uur * UUR),
-      custom: status === 'waitlist' ? {} : { [VRAAG_SESSIE]: SESSIES[i % SESSIES.length] } });
+      custom: {} });
   });
+  // Collega's mee aanmelden staat aan: drie gasten zijn door een collega aangemeld en nemen diens bedrijf over.
+  [[4, 0], [7, 0], [16, 14]].forEach(([wie, door]) => { if (opRij[wie] && opRij[door]) { opRij[wie].registered_by = opRij[door].id; opRij[wie].company = opRij[door].company; opRij[wie].invite_id = null; } });
+  d.invites = d.invites.filter((i) => !i.order_id || d.orders.some((o) => o.invite_id === i.id));
+  // Het programma: een plenaire opening en twee rondes. Eén sessie zit vol en één staat nog uit.
+  const sessie = (title, round, van, tot, location, speaker, capacity, description, active = true) => {
+    const x = { id: nieuwId('sessie'), event_id: ev.id, title, description, speaker, location, round, starts_at: iso(start + van * 60000), ends_at: iso(start + tot * 60000), capacity, sort: d.sessions.length + 1, active };
+    d.sessions.push(x); return x;
+  };
+  const plenair = sessie('Opening: de staat van circulair bouwen', '', 0, 30, 'Grote zaal', 'Marieke Hofman, voorzitter', null, 'Waar staat de sector en wat is er het afgelopen jaar veranderd.');
+  const ronde1 = [sessie('Houtbouw in de praktijk', 'Ronde 1', 45, 90, 'Zaal 1', 'Joris van Dam, Bouwgroep Noord', 40, 'Drie opgeleverde projecten en wat er anders ging dan gepland.'),
+    sessie('Hergebruik van beton', 'Ronde 1', 45, 90, 'Zaal 2', 'Yara Smits, Betonwerk Midden', 30, 'Van sloop naar nieuw casco: wat kan er nu al en wat nog niet.'),
+    sessie('Materialenpaspoort invullen', 'Ronde 1', 45, 90, 'Werkplaats', 'Koen Dekker, Ingenieursbureau Delta', 5, 'Werksessie met je eigen project. Neem een laptop mee.')];
+  const ronde2 = [sessie('Rondleiding door de werkplaats', 'Ronde 2', 105, 150, 'Verzamelen bij de balie', '', 12, 'In kleine groepen langs de proefopstellingen.'),
+    sessie('Aanbesteden op hergebruik', 'Ronde 2', 105, 150, 'Zaal 1', 'Femke Brouwer, Gemeente Voorbeeldstad', 40, ''),
+    sessie('Losmaakbaar detailleren', 'Ronde 2', 105, 150, 'Zaal 2', 'Nog niet bekend', 30, '', false)];
+  const vol = (x) => x.capacity != null && d.choices.filter((c) => c.session_id === x.id).length >= x.capacity;
+  const kies = (o, lijst, n) => { for (let k = 0; k < lijst.length; k++) { const x = lijst[(n + k) % lijst.length]; if (x.active && !vol(x)) { d.choices.push({ session_id: x.id, order_id: o.id }); return; } } };
+  Object.keys(opRij).forEach((k) => {
+    const i = Number(k), o = opRij[i];
+    if (i % 7 !== 6) d.choices.push({ session_id: plenair.id, order_id: o.id });
+    if (i % 9 !== 8) kies(o, ronde1, i % 5 === 0 ? 2 : i % 2);
+    if (i % 4 !== 3) kies(o, ronde2, i % 3 === 0 ? 0 : 1);
+  });
+  // De enquête staat klaar met het voorstel van drie vragen, maar is nog niet verstuurd: het event is vandaag.
+  d.surveys[ev.id] = { enabled: true, anonymous: false, intro: 'Bedankt dat je erbij was. Met je antwoorden maken we de volgende Kennisdag beter.', questions: kopie(ENQUETE_BASIS.questions) };
+  bouwLedenmiddag(d, r, vandaag, ev.shop.brand);
   // De testaanmelding van de organisator zelf: kost geen tegoed.
   d.orders.push({ id: nieuwId('order'), event_id: ev.id, order_token: tekens(r, 32, HEX), status: 'paid', is_test: true, buyer_name: 'Test Aanmelding', buyer_email: VOORBEELD_EMAIL,
-    discount_cents: 0, fee_cents: 0, total_cents: 0, discount_code: null, created_at: iso(vandaag - 23 * DAG + 15 * UUR), paid_at: iso(vandaag - 23 * DAG + 15 * UUR), refunded_at: null, custom: { [VRAAG_SESSIE]: SESSIES[0] },
+    discount_cents: 0, fee_cents: 0, total_cents: 0, discount_code: null, created_at: iso(vandaag - 23 * DAG + 15 * UUR), paid_at: iso(vandaag - 23 * DAG + 15 * UUR), refunded_at: null, custom: {},
     source: 'shop', tracking_code: null, mail_sent_at: iso(vandaag - 23 * DAG + 15 * UUR), payout_id: null, refund_payout_id: null, items: [{ type_id: deelnemer.id, name: deelnemer.name, qty: 1, unit_price_cents: 0 }],
     tickets: [{ id: nieuwId('ticket'), code: tekens(r, 12, CODE), status: 'valid', holder_name: 'Test Aanmelding', used_at: null, type_id: deelnemer.id, badge_printed_at: null }],
     company: 'Platform Circulair Bouwen', job_title: '', network: false, invite_id: null, reg_cancelled: false });
@@ -330,15 +358,116 @@ function bouwZakelijk() {
   return d;
 }
 
+// Een event van drie weken geleden: iedereen is binnen geweest, de enquête is verstuurd en 31 gasten hebben hem ingevuld.
+const ENQUETE_BASIS = { enabled: false, anonymous: false, intro: '', questions: [
+  { key: 'waardering', label: 'Wat vond je van het event?', type: 'rating', options: [], required: true },
+  { key: 'aanbevelen', label: 'Hoe waarschijnlijk is het dat je dit event aanbeveelt aan een collega?', type: 'nps', options: [], required: false },
+  { key: 'beter', label: 'Wat kan er beter?', type: 'text', options: [], required: false }] };
+const OPEN_ANTWOORDEN = ['De sessies waren goed, maar de pauze tussen de rondes was te kort om van zaal te wisselen.', 'Meer tijd voor vragen na de plenaire opening.', 'Graag de presentaties achteraf delen.',
+  'De rondleiding was het hoogtepunt. Volgend jaar graag met meer plekken, hij zat snel vol.', 'Prima middag. De koffie was op voordat de tweede ronde begon.', 'Het was lastig parkeren. Een routebeschrijving in de bevestigingsmail had geholpen.',
+  'Ik miste voorbeelden uit de utiliteitsbouw, het ging vooral over woningen.', 'Goed georganiseerd, niets aan veranderen.', 'De zaal voor biobased isoleren was te klein, een deel stond achterin.',
+  'Fijn dat je vooraf een sessie kon kiezen. Een korte omschrijving per sessie zou helpen bij het kiezen.', 'De borrel mag wat mij betreft langer duren, daar leg je de contacten.', 'Het geluid in de Raadzaal was achterin slecht te volgen.',
+  'Meer ruimte om zelf een casus in te brengen.', 'Liever op een dinsdag of donderdag.'];
+function bouwLedenmiddag(d, r, vandaag, brand) {
+  const start = vandaag - 21 * DAG + 14 * UUR;
+  const ev = nieuwEvent(d, { id: 'vb-event-ledenmiddag', name: 'Ledenmiddag Circulair Bouwen', starts_at: iso(start), ends_at: iso(start + 4 * UUR), location: 'Stadskantoor, Marktplein 1, Voorbeeldstad',
+    description: 'De jaarlijkse middag voor leden, met twee rondes sessies en een borrel.', capacity: 60, shop_live: true, created_at: iso(vandaag - 39 * DAG + 9 * UUR),
+    shop: { brand: kopie(brand), intro: 'Meld je aan voor de Ledenmiddag.', contact_email: 'info@example.com', lang: 'nl', show_remaining: false, fields: [] } });
+  d.kinds[ev.id] = 'registratie';
+  d.regs[ev.id] = { ...kopie(REG_BASIS), deadline: iso(start - DAG) };
+  const type = { id: 'vb-type-lid', event_id: ev.id, name: 'Lid', description: '', price_cents: 0, capacity: 60, min_per_order: 1, max_per_order: 1, admits: 1, hidden: false, vat_rate: 21, valid_label: '', active: true, sort: 1, sale_starts_at: null, sale_ends_at: null };
+  d.types.push(type);
+  const koop = vandaag - 38 * DAG + 10 * UUR;
+  d.credits.purchases.push({ id: nieuwId('aankoop'), bundle: 'b100', credits: 100, amount_cents: 8900, vat_cents: 1869, total_cents: 10769, status: 'paid', created_at: iso(koop), invoice_no: `ACT-${new Date(koop).getFullYear()}-0371` });
+  d.credits.ledger.push({ created_at: iso(koop + 60000), delta: 100, reason: 'purchase', label: 'Bundel van 100 aanmeldingen' });
+  const sessie = (title, round, van, tot, location, speaker, capacity) => {
+    const x = { id: nieuwId('sessie'), event_id: ev.id, title, description: '', speaker, location, round, starts_at: iso(start + van * 60000), ends_at: iso(start + tot * 60000), capacity, sort: d.sessions.length + 1, active: true };
+    d.sessions.push(x); return x;
+  };
+  const plenair = sessie('Welkom en terugblik op het jaar', '', 0, 30, 'Raadzaal', 'Marieke Hofman, voorzitter', null);
+  const ronde1 = [sessie('Circulair slopen: lessen uit drie projecten', 'Ronde 1', 45, 90, 'Raadzaal', 'Ruben Achterberg, Sloopwerken Zuid', 30), sessie('Biobased isoleren', 'Ronde 1', 45, 90, 'Kamer 2.14', 'Noor van Leeuwen, Atelier Rond', 20)];
+  const ronde2 = [sessie('Subsidies en regelingen in 2027', 'Ronde 2', 105, 150, 'Raadzaal', 'Thijs Peters, Provincie Voorbeeld', 30), sessie('Rondleiding door het materialendepot', 'Ronde 2', 105, 150, 'Verzamelen in de hal', '', 15)];
+  const vol = (x) => x.capacity != null && d.choices.filter((c) => c.session_id === x.id).length >= x.capacity;
+  const kies = (o, lijst, n) => { for (let k = 0; k < lijst.length; k++) { const x = lijst[(n + k) % lijst.length]; if (!vol(x)) { d.choices.push({ session_id: x.id, order_id: o.id }); return; } } };
+  const gezien = new Set(), binnen = [];
+  for (let i = 0, n = 0; n < 44 && i < 400; i++) {
+    const naam = `${VOORNAMEN[(i + 5) % VOORNAMEN.length]} ${ACHTERNAMEN[(i * 5 + 1 + Math.floor(i / VOORNAMEN.length) * 3) % ACHTERNAMEN.length]}`;
+    if (gezien.has(naam)) continue;
+    gezien.add(naam); n++;
+    const wanneer = start - (2 + r() * 14) * DAG, erbij = n % 7 !== 0;
+    const o = { id: nieuwId('order'), event_id: ev.id, order_token: tekens(r, 32, HEX), status: 'paid', is_test: false, buyer_name: naam, buyer_email: slugify(naam).replace(/-/g, '.') + '@example.com',
+      discount_cents: 0, fee_cents: 0, total_cents: 0, discount_code: null, created_at: iso(wanneer), paid_at: iso(wanneer), refunded_at: null, custom: {}, source: 'shop', tracking_code: null, mail_sent_at: iso(wanneer + 4000),
+      payout_id: null, refund_payout_id: null, items: [{ type_id: type.id, name: type.name, qty: 1, unit_price_cents: 0 }],
+      tickets: [{ id: nieuwId('ticket'), code: tekens(r, 12, CODE), status: erbij ? 'used' : 'valid', holder_name: naam, used_at: erbij ? iso(start - (5 + r() * 40) * 60000) : null, type_id: type.id, badge_printed_at: iso(start - DAG) }],
+      company: BEDRIJVEN[(i * 3 + 1) % BEDRIJVEN.length], job_title: n % 8 === 3 ? '' : FUNCTIES[(i * 5 + 2) % FUNCTIES.length], network: n % 5 !== 0, invite_id: null, reg_cancelled: false };
+    d.orders.push(o);
+    d.credits.ledger.push({ created_at: o.paid_at, delta: -1, reason: 'registration', label: `${naam} · ${ev.name}` });
+    if (n % 6 !== 5) d.choices.push({ session_id: plenair.id, order_id: o.id });
+    kies(o, ronde1, n % 3 === 0 ? 1 : 0); kies(o, ronde2, n % 2);
+    if (erbij) binnen.push(o);
+  }
+  // De enquête: vijf vragen, de ochtend na het event verstuurd aan wie is ingecheckt.
+  const keuzes = ronde1.concat(ronde2).map((x) => x.title);
+  d.surveys[ev.id] = { enabled: true, anonymous: false, intro: 'Bedankt dat je erbij was. Met je antwoorden maken we de volgende Ledenmiddag beter. Invullen kost een paar minuten.', questions: [
+    { key: 'waardering', label: 'Wat vond je van de Ledenmiddag?', type: 'rating', options: [], required: true },
+    { key: 'aanbevelen', label: 'Hoe waarschijnlijk is het dat je deze middag aanbeveelt aan een collega?', type: 'nps', options: [], required: false },
+    { key: 'sessie', label: 'Welke sessie vond je het meest waardevol?', type: 'choice', options: keuzes, required: false },
+    { key: 'locatie', label: 'Wat vond je van de locatie?', type: 'rating', options: [], required: false },
+    { key: 'beter', label: 'Wat kan er beter?', type: 'text', options: [], required: false }] };
+  const verstuurd = start + 19 * UUR;
+  d.surveySent[ev.id] = { at: iso(verstuurd), count: binnen.length };
+  const gewogen = (paren) => { const tot = paren.reduce((a, p) => a + p[1], 0); let x = r() * tot; for (const [v, w] of paren) { x -= w; if (x < 0) return v; } return paren[0][0]; };
+  let open = 0;
+  binnen.slice(0, 31).forEach((o, i) => {
+    const cijfer = gewogen([[5, 12], [4, 13], [3, 4], [2, 2]]);
+    const answers = { waardering: String(cijfer) };
+    if (i % 12 !== 11) answers.aanbevelen = String(cijfer >= 5 ? gewogen([[10, 5], [9, 6], [8, 2]]) : cijfer === 4 ? gewogen([[9, 3], [8, 7], [7, 4]]) : cijfer === 3 ? gewogen([[7, 2], [6, 3], [5, 1]]) : gewogen([[4, 1], [3, 1]]));
+    if (i % 9 !== 8) answers.sessie = gewogen([[keuzes[0], 9], [keuzes[1], 5], [keuzes[2], 6], [keuzes[3], 10]]);
+    if (i % 5 !== 4) answers.locatie = String(gewogen([[5, 6], [4, 10], [3, 7], [2, 2], [1, 1]]));
+    if (i % 2 === 0 && open < OPEN_ANTWOORDEN.length) answers.beter = OPEN_ANTWOORDEN[open++];
+    d.surveyAnswers.push({ event_id: ev.id, order_id: o.id, created_at: iso(verstuurd + (0.4 + r() * (i < 20 ? 30 : 150)) * UUR), answers });
+    d.surveyDone.push(o.id);
+  });
+}
+
 // ---------- zakelijke events: afgeleide gegevens ----------
 const GRATIS = 25;
 const BUNDELS = [{ id: 'b25', credits: 25, price_cents: 2375 }, { id: 'b100', credits: 100, price_cents: 8900 }, { id: 'b500', credits: 500, price_cents: 39500 }, { id: 'b2000', credits: 2000, price_cents: 119000 }];
-const REG_BASIS = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: null, welcome: '', badge: { format: 'a6', show_company: true, show_job: true, show_type: true, show_qr: true, accent: 'brand' } };
+const REG_BASIS = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: null, welcome: '', approval: false, waitlist: false, colleagues: 0, badge: { format: 'a6', show_company: true, show_job: true, show_type: true, show_qr: true, accent: 'brand' } };
 const MAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 const soortVan = (d, id) => (d.kinds[id] === 'registratie' ? 'registratie' : 'tickets');
 const regVan = (d, id) => kopie(d.regs[id] || REG_BASIS);
 const tegoed = (d) => d.credits.ledger.reduce((s, x) => s + x.delta, 0);
 const isAanmelding = (o) => o.status === 'paid' || o.reg_cancelled;
+// Het programma van een event op begintijd, en de bezetting van een sessie (alleen echte, geldige aanmeldingen).
+const sessiesVan = (d, eventId) => d.sessions.filter((x) => x.event_id === eventId).sort((a, b) => String(a.starts_at || '9').localeCompare(String(b.starts_at || '9')) || a.sort - b.sort || String(a.title).localeCompare(String(b.title), 'nl'));
+const kiezers = (d, x) => d.choices.filter((c) => c.session_id === x.id).map((c) => d.orders.find((o) => o.id === c.order_id)).filter((o) => o && o.status === 'paid' && !o.reg_cancelled && !o.is_test);
+const sessieUit = (d, x) => ({ id: x.id, title: x.title, description: x.description || '', speaker: x.speaker || '', location: x.location || '', round: x.round || '', starts_at: x.starts_at || null, ends_at: x.ends_at || null,
+  capacity: x.capacity == null ? null : x.capacity, sort: x.sort, active: x.active !== false, taken: kiezers(d, x).length });
+const tijdOf = (v) => { if (v == null || v === '') return null; const t = new Date(v); if (isNaN(t)) throw new Fout('bad_date'); return t.toISOString(); };
+// De enquête opschonen zoals de server dat doet: lege vragen weg, hoogstens twaalf, nette sleutels en opties.
+function enqueteSchoon(p) {
+  const x = p && typeof p === 'object' ? p : {};
+  if (!Array.isArray(x.questions)) return { ...kopie(ENQUETE_BASIS), enabled: x.enabled === true, anonymous: x.anonymous === true, intro: String(x.intro || '').slice(0, 600) };
+  const keys = [], questions = [];
+  for (const q of x.questions) {
+    if (questions.length >= 12) break;
+    const label = String((q && q.label) || '').trim().slice(0, 200);
+    if (!label) continue;
+    const n = questions.length + 1;
+    let key = String(q.key || '').toLowerCase().replace(/[^a-z0-9_]/g, '') || 'vraag_' + n;
+    while (keys.includes(key)) key += '_' + n;
+    keys.push(key);
+    const type = ['rating', 'nps', 'choice', 'text'].includes(q.type) ? q.type : 'text';
+    questions.push({ key, label, type, options: type === 'choice' && Array.isArray(q.options) ? q.options.map((o) => String(o).trim().slice(0, 80)).filter(Boolean).slice(0, 10) : [], required: q.required === true });
+  }
+  return { enabled: x.enabled === true, anonymous: x.anonymous === true, intro: String(x.intro || '').slice(0, 600), questions };
+}
+const enqueteVan = (d, id) => enqueteSchoon(d.surveys[id]);
+// Wie de enquête krijgt: aangemeld (of ingecheckt), met een e-mailadres, en nog niet ingevuld.
+const enqueteOntvangers = (d, e, wie) => d.orders.filter((o) => o.event_id === e.id && o.status === 'paid' && !o.reg_cancelled && !o.is_test && o.buyer_email && !d.surveyDone.includes(o.id)
+  && o.tickets.some((t) => t.status !== 'void' && (wie === 'registered' || t.status === 'used')));
+
 // De gastenlijst: elke aanmelding is een regel, plus iedereen op de uitnodigingslijst zonder aanmelding.
 function gastenVan(d, e) {
   const typeNaam = (id) => (d.types.find((t) => t.id === id) || {}).name || '';
@@ -348,7 +477,9 @@ function gastenVan(d, e) {
     const t = o.tickets[0] || {}, inv = o.invite_id ? d.invites.find((x) => x.id === o.invite_id) : null;
     uit.push({ key: 'o-' + o.id, invite_id: o.invite_id || null, order_id: o.id, ticket_id: t.id || null, name: o.buyer_name, email: o.buyer_email, company: o.company || '', job_title: o.job_title || '', type: typeNaam(t.type_id),
       status: o.reg_cancelled ? 'cancelled' : t.status === 'used' ? 'checked_in' : 'registered', invited_at: inv ? inv.invited_at : null, reminded_at: inv ? inv.reminded_at : null, registered_at: o.paid_at, checked_in_at: t.used_at || null,
-      source: o.source, network: !!o.network, custom: o.custom || {}, code: t.code || null, order_token: o.order_token, badge_printed_at: t.badge_printed_at || null, is_test: !!o.is_test });
+      source: o.source, network: !!o.network, custom: o.custom || {}, code: t.code || null, order_token: o.order_token, badge_printed_at: t.badge_printed_at || null, is_test: !!o.is_test,
+      sessions: o.reg_cancelled ? [] : sessiesVan(d, e.id).filter((x) => d.choices.some((c) => c.session_id === x.id && c.order_id === o.id)).map((x) => x.title),
+      registered_by_name: o.registered_by ? (d.orders.find((b) => b.id === o.registered_by) || {}).buyer_name || null : null });
   }
   for (const i of d.invites) {
     if (i.event_id !== e.id || (i.order_id && d.orders.some((o) => o.id === i.order_id && !o.reg_cancelled))) continue;
@@ -725,6 +856,91 @@ const RPC = {
       history: l.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 100),
       purchases: d.credits.purchases.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))) };
   },
+  // ----- programma -----
+  entree_sessions(d, p) {
+    const e = eigenEvent(d, p.event_id);
+    return { sessions: sessiesVan(d, e.id).map((x) => sessieUit(d, x)) };
+  },
+  entree_session_save(d, p) {
+    const a = p.action || 'create', tekst = (v, n) => String(v || '').trim().slice(0, n);
+    const aantal = (v) => { if (v == null || v === '') return null; const n = Number(v); if (!Number.isInteger(n) || n < 0) throw new Fout('invalid input'); return n; };
+    if (a === 'create') {
+      const e = eigenEvent(d, p.event_id);
+      if (soortVan(d, e.id) !== 'registratie') throw new Fout('not_registration');
+      if (!tekst(p.title, 120)) throw new Fout('name_required');
+      if (d.sessions.filter((x) => x.event_id === e.id).length >= 100) throw new Fout('too_many');
+      const x = { id: nieuwId('sessie'), event_id: e.id, title: tekst(p.title, 120), description: String(p.description || '').slice(0, 1000), speaker: tekst(p.speaker, 160), location: tekst(p.location, 120), round: tekst(p.round, 60),
+        starts_at: tijdOf(p.starts_at), ends_at: tijdOf(p.ends_at), capacity: aantal(p.capacity), sort: Math.max(0, ...d.sessions.filter((y) => y.event_id === e.id).map((y) => y.sort)) + 1, active: p.active !== false };
+      d.sessions.push(x);
+      return { ok: true, id: x.id };
+    }
+    const x = d.sessions.find((y) => y.id === p.id);
+    if (!x) throw new Fout('forbidden');
+    if (a === 'delete') { d.sessions = d.sessions.filter((y) => y !== x); d.choices = d.choices.filter((c) => c.session_id !== x.id); return { ok: true, id: x.id }; }
+    if ('title' in p && !tekst(p.title, 120)) throw new Fout('name_required');
+    if ('title' in p) x.title = tekst(p.title, 120);
+    if ('description' in p) x.description = String(p.description || '').slice(0, 1000);
+    if ('speaker' in p) x.speaker = tekst(p.speaker, 160);
+    if ('location' in p) x.location = tekst(p.location, 120);
+    if ('round' in p) x.round = tekst(p.round, 60);
+    if ('starts_at' in p) x.starts_at = tijdOf(p.starts_at);
+    if ('ends_at' in p) x.ends_at = tijdOf(p.ends_at);
+    if ('capacity' in p) x.capacity = aantal(p.capacity);
+    if (typeof p.active === 'boolean') x.active = p.active;
+    return { ok: true, id: x.id };
+  },
+  entree_session_guests(d, p) {
+    const x = d.sessions.find((y) => y.id === p.session_id);
+    if (!x) throw new Fout('forbidden');
+    return { session: sessieUit(d, x), guests: kiezers(d, x).map((o) => ({ order_id: o.id, name: o.buyer_name, email: o.buyer_email, company: o.company || '', job_title: o.job_title || '', checked_in: o.tickets.some((t) => t.status === 'used') }))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name), 'nl', { sensitivity: 'base' })) };
+  },
+  // ----- enquête -----
+  entree_survey_get(d, p) {
+    const e = eigenEvent(d, p.event_id), survey = enqueteVan(d, e.id), rijen = d.surveyAnswers.filter((a) => a.event_id === e.id), sent = d.surveySent[e.id] || {};
+    const results = survey.questions.map((q) => {
+      const vals = rijen.map((a) => a.answers[q.key]).filter((v) => v != null && v !== '');
+      const telbaar = q.type === 'rating' || q.type === 'nps', nums = telbaar ? vals.map(Number) : [];
+      const distribution = q.type === 'text' ? null : vals.reduce((m, v) => { m[v] = (m[v] || 0) + 1; return m; }, {});
+      return { key: q.key, label: q.label, type: q.type, count: vals.length,
+        average: telbaar && nums.length ? Math.round((nums.reduce((s, n) => s + n, 0) / nums.length) * 10) / 10 : null,
+        nps_score: q.type === 'nps' && nums.length ? Math.round((100 * (nums.filter((n) => n >= 9).length - nums.filter((n) => n <= 6).length)) / nums.length) : null,
+        distribution, texts: q.type === 'text' ? rijen.filter((a) => a.answers[q.key]).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 500).map((a) => a.answers[q.key]) : null };
+    });
+    return { survey, sent_at: sent.at || null, sent_count: sent.count || 0, responses: rijen.length, results };
+  },
+  entree_survey_save(d, p) {
+    const e = eigenEvent(d, p.event_id);
+    if (soortVan(d, e.id) !== 'registratie') throw new Fout('not_registration');
+    const oud = enqueteVan(d, e.id), nieuw = enqueteSchoon(p.survey || {});
+    if (d.surveyAnswers.some((a) => a.event_id === e.id) && oud.questions.some((o) => !nieuw.questions.some((n) => n.key === o.key && n.type === o.type))) throw new Fout('has_responses');
+    d.surveys[e.id] = nieuw;
+    return { ok: true, survey: kopie(nieuw) };
+  },
+  entree_survey_responses(d, p) {
+    const e = eigenEvent(d, p.event_id);
+    return { questions: enqueteVan(d, e.id).questions.map((q) => ({ key: q.key, label: q.label })),
+      responses: d.surveyAnswers.filter((a) => a.event_id === e.id).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).map((a) => {
+        const o = a.order_id ? d.orders.find((x) => x.id === a.order_id) : null;
+        return { created_at: a.created_at, name: o ? o.buyer_name : '', email: o ? o.buyer_email : '', company: o ? o.company || '' : '', answers: a.answers };
+      }) };
+  },
+  // Een bestelling op factuur afboeken (platformbeheer).
+  entree_credits_invoice_paid(d, p) {
+    const x = d.credits.purchases.find((y) => y.id === p.id && y.status === 'invoice');
+    if (!x) throw new Fout('forbidden');
+    x.status = 'paid'; x.via_invoice = true; x.paid_at = iso(Date.now());
+    return { ok: true };
+  },
+  entree_platform_reminders_save(d, p) { d.platformReminders = p.enabled !== false; return { ok: true, enabled: d.platformReminders }; },
+  entree_platform_invoice_save(d, p) {
+    const iban = String(p.iban || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), holder = String(p.holder || '').trim().slice(0, 120);
+    if (!iban) { d.platformInvoice = null; return { ok: true, iban: '', holder: '' }; }
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) throw new Fout('bad_iban');
+    if (!holder) throw new Fout('bad_holder');
+    d.platformInvoice = { iban: iban.replace(/(.{4})(?=.)/g, '$1 '), holder };
+    return { ok: true, ...d.platformInvoice };
+  },
   entree_assistant_check() { return { enabled: true, daily_limit: 40, remaining_today: 40, platform_budget_left: true }; },
   // Platformbeheer bestaat in het voorbeeld niet: een klant ziet dat ook niet.
   entree_platform_payouts() { throw new Fout('forbidden'); },
@@ -798,11 +1014,42 @@ const FN_WERKT = {
     if (!String(f.company || '').trim() || !String(f.address || '').trim() || !String(f.zip_city || '').trim() || !MAIL_OK.test(String(f.email || ''))) throw new Fout('bad_billing');
     if (d.credits.purchases.some((x) => x.status === 'invoice')) throw new Fout('invoice_open');
     const nu = iso(Date.now()), btw = Math.round(b.price_cents * 0.21);
-    d.credits.purchases.push({ id: nieuwId('aankoop'), bundle: b.id, credits: b.credits, amount_cents: b.price_cents, vat_cents: btw, total_cents: b.price_cents + btw, status: 'invoice', created_at: nu, invoice_no: null });
+    d.credits.purchases.push({ id: nieuwId('aankoop'), bundle: b.id, credits: b.credits, amount_cents: b.price_cents, vat_cents: btw, total_cents: b.price_cents + btw, status: 'invoice', created_at: nu, invoice_no: null,
+      billing: { company: String(f.company || ''), address: String(f.address || ''), zip_city: String(f.zip_city || ''), vat_no: String(f.vat_no || ''), email: String(f.email || '') } });
     d.credits.ledger.push({ created_at: nu, delta: b.credits, reason: 'purchase', label: `Bundel van ${b.credits} aanmeldingen` });
     return { ok: true, mode: 'invoice', credits: b.credits, balance: tegoed(d) };
   },
   'credits-sync'(d) { return { ok: true, balance: tegoed(d) }; },
+  // De enquête versturen: er gaat geen mail de deur uit, maar het moment en het aantal worden wel bijgehouden.
+  'survey-send'(d, p) {
+    const e = eigenEvent(d, p.event_id);
+    if (soortVan(d, e.id) !== 'registratie' || !enqueteVan(d, e.id).enabled) throw new Fout('survey_off');
+    const wie = enqueteOntvangers(d, e, p.audience === 'registered' ? 'registered' : 'checked_in');
+    if (!wie.length) throw new Fout('no_recipients');
+    d.surveySent[e.id] = { at: iso(Date.now()), count: ((d.surveySent[e.id] || {}).count || 0) + wie.length };
+    return { ok: true, sent: wie.length, failed: 0 };
+  },
+  // Platformbeheer: de Mollie-sleutel voor tegoed en de bestellingen op factuur. De sleutel zelf bewaren we hier niet.
+  'platform-billing'(d) {
+    const m = d.platformMollie, rij = (x) => ({ id: x.id, organization: d.org.name, invoice_no: x.invoice_no || null, credits: x.credits, amount_cents: x.amount_cents, vat_cents: x.vat_cents, total_cents: x.total_cents, created_at: x.created_at });
+    return { mollie: { connected: !!m, mode: m ? m.mode : null, source: m ? 'setting' : null, updated_at: m ? m.updated_at : null }, invoice: kopie(d.platformInvoice || { iban: '', holder: '' }), reminders: { enabled: d.platformReminders !== false },
+      invoices: d.credits.purchases.filter((x) => x.status === 'invoice' || x.via_invoice).sort((a, b) => (a.status === 'invoice' ? 0 : 1) - (b.status === 'invoice' ? 0 : 1) || String(b.created_at).localeCompare(String(a.created_at)))
+        .map((x) => ({ ...rij(x), paid_at: x.paid_at || null, reminders: x.reminders || 0, last_reminder_at: x.last_reminder_at || null, billing: x.billing || { company: d.org.name, address: '', zip_city: '', vat_no: '', email: d.org.contact_email || '' } })),
+      purchases: d.credits.purchases.filter((x) => x.status === 'paid' && !x.via_invoice).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 50).map((x) => ({ ...rij(x), status: x.status })) };
+  },
+  'platform-remind'(d, p) {
+    const x = d.credits.purchases.find((y) => y.id === p.id && y.status === 'invoice');
+    if (!x) throw new Fout('not_allowed');
+    x.reminders = (x.reminders || 0) + 1; x.last_reminder_at = iso(Date.now());
+    return { ok: true, sent: 1 };
+  },
+  'platform-mollie'(d, p) {
+    const key = String(p.key || '').trim();
+    if (!key) { d.platformMollie = null; return { ok: true, mode: null }; }
+    if (!/^(test|live)_[A-Za-z0-9]{20,60}$/.test(key)) throw new Fout('bad_key');
+    d.platformMollie = { mode: key.startsWith('test_') ? 'test' : 'live', updated_at: iso(Date.now()) };
+    return { ok: true, mode: d.platformMollie.mode, methods: ['iDEAL', 'Creditcard', 'Bancontact'] };
+  },
 };
 
 // ---------- wat api.js aanroept ----------
@@ -817,6 +1064,28 @@ export async function voorbeeldFn(actie, p) {
   const job = FN_WERKT[actie];
   if (job) return kopie(job(data(), kopie(p) || {}));
   throw alleenVoorbeeld(FN[actie]);
+}
+// Een klein, geldig pdf-bestand met één regel tekst: zo werkt "Download pdf" in het voorbeeld zonder serververzoek.
+function kleinePdf(regels) {
+  const veilig = (t) => String(t).normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/([\\()])/g, '\\$1');
+  const tekst = 'BT /F1 18 Tf 60 770 Td 24 TL ' + regels.map((t, i) => `${i === 1 ? '/F1 11 Tf 16 TL ' : ''}(${veilig(t)}) Tj T*`).join(' ') + ' ET';
+  const obj = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${tekst.length} >>\nstream\n${tekst}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let uit = '%PDF-1.4\n';
+  const plek = obj.map((o, i) => { const p = uit.length; uit += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
+  const xref = uit.length;
+  uit += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n` + plek.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${obj.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Blob([uit], { type: 'application/pdf' });
+}
+export async function voorbeeldFile(actie, p) {
+  await pauze();
+  if (actie !== 'invoice-pdf') throw alleenVoorbeeld();
+  const d = data(), x = d.credits.purchases.find((y) => y.id === (p || {}).id);
+  if (!x || !x.invoice_no) throw new Fout('forbidden');
+  const euro = (c) => 'EUR ' + (c / 100).toFixed(2).replace('.', ',');
+  return { blob: kleinePdf([`Voorbeeldfactuur ${x.invoice_no}`, `${d.org.name}`, `${x.credits} aanmeldingen: ${euro(x.amount_cents)} + ${euro(x.vat_cents)} btw = ${euro(x.total_cents)}`, 'Dit is een voorbeeld. Bij een echte klant staat hier de factuur.']),
+    filename: `Factuur-${x.invoice_no}.pdf` };
 }
 export async function voorbeeldUpload() {
   await pauze();

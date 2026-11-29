@@ -47,7 +47,16 @@
       network: 'Deelnemerslijst bekijken', cancel: 'Afmelden', cancelTitle: 'Afmelden voor {event}',
       cancelText: 'Je aanmelding vervalt en je QR-code is daarna niet meer geldig.',
       cancelYes: 'Ja, meld mij af', cancelNo: 'Toch niet', cancelFail: 'Afmelden lukte niet. Probeer het opnieuw.',
-      cancelNotAllowed: 'Afmelden kan niet meer. Neem contact op met de organisator.', guest: 'Gast', testReg: 'Testaanmelding'
+      cancelNotAllowed: 'Afmelden kan niet meer. Neem contact op met de organisator.', guest: 'Gast', testReg: 'Testaanmelding',
+      program: 'Je programma', programChange: 'Programma wijzigen', programChoose: 'Programma kiezen',
+      programEmpty: 'Je hebt nog geen sessies gekozen. Bekijk het programma en kies waar je bij wilt zijn.',
+      programModal: 'Kies je programma', programSave: 'Opslaan', programCancel: 'Annuleren', programSaved: 'Je programma is opgeslagen.',
+      programFail: 'Opslaan lukte niet. Probeer het opnieuw.', programNetwork: 'Er is geen verbinding. Controleer je internet en probeer het opnieuw.',
+      p_session_full: 'Een sessie die je koos is net vol geraakt. Kies een andere.',
+      p_session_round: 'Je hebt twee sessies in dezelfde ronde gekozen. Kies er per ronde één.',
+      p_session_unknown: 'Het programma is gewijzigd. Kijk je keuze na en sla opnieuw op.',
+      p_not_allowed: 'Je programma wijzigen kan niet meer.',
+      alsoRegistered: 'Je hebt ook aangemeld: {names}.', and: ' en '
     },
     en: {
       kickerPaid: 'Your tickets', kickerOrder: 'Your order', title: 'Your tickets',
@@ -85,7 +94,16 @@
       network: 'View attendee list', cancel: 'Cancel registration', cancelTitle: 'Cancel your registration for {event}',
       cancelText: 'Your registration will be cancelled and your QR code will no longer be valid.',
       cancelYes: 'Yes, cancel my registration', cancelNo: 'Keep it', cancelFail: 'Cancelling failed. Please try again.',
-      cancelNotAllowed: 'Cancelling is no longer possible. Please contact the organiser.', guest: 'Guest', testReg: 'Test registration'
+      cancelNotAllowed: 'Cancelling is no longer possible. Please contact the organiser.', guest: 'Guest', testReg: 'Test registration',
+      program: 'Your programme', programChange: 'Change programme', programChoose: 'Choose programme',
+      programEmpty: 'You have not chosen any sessions yet. Have a look at the programme and choose what you want to attend.',
+      programModal: 'Choose your programme', programSave: 'Save', programCancel: 'Cancel', programSaved: 'Your programme has been saved.',
+      programFail: 'Saving failed. Please try again.', programNetwork: 'There is no connection. Check your internet and try again.',
+      p_session_full: 'A session you chose has just filled up. Please choose another.',
+      p_session_round: 'You chose two sessions in the same round. Choose one per round.',
+      p_session_unknown: 'The programme has changed. Check your choice and save again.',
+      p_not_allowed: 'Changing your programme is no longer possible.',
+      alsoRegistered: 'You also registered: {names}.', and: ' and '
     }
   };
   function t(key, vars) {
@@ -124,6 +142,7 @@
     show(true);
     $('brandbar').hidden = true; $('kicker').textContent = ''; $('event-name').textContent = ''; $('meta').hidden = true;
     $('actions').hidden = true; $('tickets').hidden = true; $('summary').hidden = true; $('foot').textContent = '';
+    $('program').hidden = true;
     var c = stateCard(title, text);
     if (retry) {
       var a = el('div', 'actions'); var b = btn(t('retry'), 'ghost');
@@ -290,12 +309,20 @@
     var top = document.createDocumentFragment();
     if (reg.welcome) top.appendChild(el('p', 'lead welcome', String(reg.welcome)));
     if (k && k.status !== 'void') top.appendChild(el('p', (reg.welcome ? 'desc' : 'lead') + ' noprint', t('paidIntro')));
+    var also = (Array.isArray(reg.colleagues_registered) ? reg.colleagues_registered : [])
+      .filter(function (n) { return typeof n === 'string' && n.trim(); }).map(function (n) { return n.trim(); });
+    if (also.length) {
+      var names = also.length > 1 ? also.slice(0, -1).join(', ') + t('and') + also[also.length - 1] : also[0];
+      var ap = el('p', 'desc also noprint', t('alsoRegistered', { names: names })); ap.id = 'also-registered';
+      top.appendChild(ap);
+    }
     setStatus(top);
 
     var wrap = $('tickets'); wrap.textContent = '';
     // De QR-code staat boven de knoppen: die heb je bij de ingang als eerste nodig.
     if (wrap.nextElementSibling !== $('actions')) wrap.parentNode.insertBefore($('actions'), wrap.nextSibling);
     if (!k) { wrap.appendChild(stateCard(t('noTickets'))); wrap.hidden = false; $('actions').hidden = true; $('summary').hidden = true; return; }
+    renderProgram(o);
     var st = k.status === 'used' ? 'used' : k.status === 'void' ? 'void' : 'valid';
     var card = el('article', 'card ticket regcard ' + st);
     var qr = el('div', 'ticket-qr');
@@ -353,6 +380,91 @@
     purchasePixel(o);
   }
 
+  // ---------- programma (sessies) ----------
+  function programOf(o) {
+    var p = o && o.reg && o.reg.program;
+    return window.EntreeSessies && Array.isArray(p) ? window.EntreeSessies.sorted(p) : [];
+  }
+  function renderProgram(o, note) {
+    var box = $('program'), all = programOf(o), can = !!(o.reg && o.reg.can_change_sessions === true);
+    var mine = all.filter(function (s) { return s.chosen === true; });
+    box.textContent = '';
+    // Geen programma, of niets gekozen terwijl kiezen niet meer kan: dan is er niets te melden.
+    box.hidden = !all.length || (!mine.length && !can);
+    if (box.hidden) return;
+    var h = el('h2', null, t('program')); h.id = 'program-title'; h.tabIndex = -1;
+    box.setAttribute('aria-labelledby', h.id);
+    box.appendChild(h);
+    if (mine.length) {
+      var ul = el('ul', 'prog-list');
+      mine.forEach(function (s) {
+        var li = el('li');
+        li.appendChild(el('span', 'prog-time', window.EntreeSessies.timeRange(s, lang)));
+        var main = el('span', 'prog-main');
+        main.appendChild(el('span', 'prog-title', String(s.title)));
+        var sub = [s.location, s.speaker].filter(function (v) { return typeof v === 'string' && v.trim(); }).join(' · ');
+        if (sub) main.appendChild(el('span', 'prog-sub', sub));
+        li.appendChild(main);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    } else {
+      box.appendChild(el('p', 'prog-empty', t('programEmpty')));
+    }
+    if (note) { var ok = el('p', 'msg ok noprint', note); ok.setAttribute('role', 'status'); box.appendChild(ok); }
+    if (can) {
+      var a = el('div', 'actions');
+      var b = btn(t(mine.length ? 'programChange' : 'programChoose'), mine.length ? 'ghost' : ''); b.id = 'program-btn';
+      b.addEventListener('click', function () { editProgram(o); });
+      a.appendChild(b); box.appendChild(a);
+    }
+  }
+  // Dezelfde keuzelijst als op de aanmeldpagina, in een venster. Opslaan vervangt de hele keuze.
+  function editProgram(o) {
+    var all = programOf(o), mine = all.filter(function (s) { return s.chosen === true; }).map(function (s) { return s.id; });
+    var m = T.modal(t('programModal'));
+    m.dialog.classList.add('e-modal-wide');
+    var picker = window.EntreeSessies.picker({ sessions: all, selected: mine, keep: mine, lang: lang, prefix: 'edit' });
+    var msg = el('div', 'msg err'); msg.setAttribute('role', 'alert');
+    var acts = el('div', 'actions modal-actions');
+    var save = btn(t('programSave')); save.id = 'program-save';
+    var no = btn(t('programCancel'), 'ghost'); no.id = 'program-cancel';
+    no.addEventListener('click', m.close);
+    save.addEventListener('click', function () {
+      if (save.disabled) return;
+      save.disabled = true; msg.textContent = ''; picker.error('');
+      T.api('sessions-save', {}, { order: token, sessions: picker.value() }).then(function (r) {
+        var d = r.data || {};
+        if (r.ok && d.ok) {
+          var saved = picker.value().map(String);
+          if (Array.isArray(d.program)) o.reg.program = d.program;
+          else all.forEach(function (x) { x.chosen = saved.indexOf(String(x.id)) > -1; });
+          m.close();
+          renderProgram(o, t('programSaved'));
+          lastKey = stateKey(o);
+          try { $('program-title').focus(); } catch (e) {}
+          return;
+        }
+        save.disabled = false;
+        var code = String(d.code || '');
+        // Bij een volle sessie noemt de server de titel: die melding gaat voor.
+        msg.textContent = (code === 'session_full' && typeof d.error === 'string' && d.error) || (DICT.nl['p_' + code] ? t('p_' + code) : '') || d.error || t('programFail');
+        // Het programma kan veranderd zijn: opnieuw ophalen, zodat een volle sessie zichtbaar wordt.
+        if (/^session_(full|round|unknown)$/.test(code)) {
+          T.api('status', { order: token }).then(function (r2) {
+            var p = r2.ok && r2.data && r2.data.reg && r2.data.reg.program;
+            if (!Array.isArray(p)) return;
+            o.reg.program = p;
+            picker.set(p);
+          }).catch(function () {});
+        }
+        if (code === 'not_allowed') { o.reg.can_change_sessions = false; save.hidden = true; renderProgram(o); lastKey = stateKey(o); }
+      }).catch(function () { save.disabled = false; msg.textContent = t('programNetwork'); });
+    });
+    acts.appendChild(save); acts.appendChild(no);
+    m.body.appendChild(picker.node); m.body.appendChild(msg); m.body.appendChild(acts);
+  }
+
   function renderRegCancelled(o) {
     $('tickets').hidden = true; $('actions').hidden = true; $('summary').hidden = true;
     var c = el('section', 'card statecard'); c.id = 'state-cancelled';
@@ -395,6 +507,7 @@
     renderHead(o);
     show(true);
     $('foot').textContent = '';
+    $('program').hidden = true;
     var st = o.status;
 
     if (REG && o.reg && o.reg.cancelled) { renderRegCancelled(o); return; }
@@ -460,6 +573,15 @@
     setStatus(sc); renderSummary(o);
   }
 
+  // Alles waar het scherm van afhangt, als één tekst: verandert die niet, dan tekenen we niet opnieuw.
+  function stateKey(o, waiting) {
+    var reg = o.reg || null;
+    return [o.status, o.demo, (o.tickets || []).map(function (k) { return k.code + k.status; }).join(','), !!waiting && polls >= POLL_MAX,
+      reg ? [reg.cancelled, reg.can_cancel, reg.network_enabled].join(',') : '',
+      reg && Array.isArray(reg.program) ? reg.can_change_sessions + ':' + reg.program.map(function (s) { return s.id + (s.chosen ? '+' : '-') + (s.full ? 'f' : ''); }).join(',') : '',
+      reg && Array.isArray(reg.colleagues_registered) ? reg.colleagues_registered.join(',') : ''].join('|');
+  }
+
   function fetchStatus() {
     clearTimeout(timer);
     return T.api('status', { order: token }).then(function (r) {
@@ -469,8 +591,7 @@
       var waiting = o.status === 'pending' && !o.demo;
       if (waiting) polls++;
       // Alleen opnieuw tekenen als er iets veranderde (voorkomt geflikker en focusverlies).
-      var key = [o.status, o.demo, (o.tickets || []).map(function (k) { return k.code + k.status; }).join(','), waiting && polls >= POLL_MAX,
-        o.reg ? [o.reg.cancelled, o.reg.can_cancel, o.reg.network_enabled].join(',') : ''].join('|');
+      var key = stateKey(o, waiting);
       if (key !== lastKey) { lastKey = key; render(o); }
       if (waiting && polls < POLL_MAX) timer = setTimeout(fetchStatus, POLL_MS);
     }).catch(function () {

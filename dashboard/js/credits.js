@@ -1,7 +1,7 @@
 // Tegoed voor zakelijke events: saldo, bundels kopen, verloop en aankopen.
 // Bereikbaar via het menu en via #tegoed (daar komt de koper terug na het betalen bij Mollie).
-import { rpc, fn, sessionEmail } from './api.js';
-import { h, icon, toast, guard, field, setError, badge, notice, spinner, euro, num, BRAND } from './ui.js';
+import { rpc, fn, fnFile, sessionEmail } from './api.js';
+import { h, icon, toast, guard, field, setError, badge, notice, spinner, euro, num, download, BRAND } from './ui.js';
 import { S, loadReg, local } from './store.js';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
@@ -9,6 +9,23 @@ const BILL_KEY = 'entree_billing';
 const REASON = { registration: 'Aanmelding', cancel: 'Tegoed terug na afmelden of annuleren', purchase: 'Bundel gekocht', admin: 'Aangepast door ' + BRAND };
 const PSTATUS = { paid: ['Betaald', 'green'], invoice: ['Op factuur', 'blue'], pending: ['Wacht op betaling', 'amber'], canceled: ['Geannuleerd', 'grey'] };
 const dayShort = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }); };
+// Knop "Download pdf" bij een aankoop met een factuurnummer. De server geeft het bestand zelf terug; de naam komt uit
+// het antwoord, met het factuurnummer als terugval. Ook gebruikt in platformbeheer.
+export function invoicePdfButton(p) {
+  const fallback = `Factuur-${String(p.invoice_no || '').replace(/[^A-Za-z0-9._-]/g, '') || 'tegoed'}.pdf`;
+  const b = h('button', { class: 'btn btn-sm inv-pdf', type: 'button', 'aria-label': `Factuur ${p.invoice_no} downloaden als pdf`, onclick: () => guard(b, async () => {
+    const f = await fnFile('invoice-pdf', { id: p.id });
+    download(/\.pdf$/i.test(f.filename || '') ? f.filename : fallback, f.blob);
+    return true;
+  }) }, icon('download', 15), 'Download pdf');
+  return b;
+}
+// Het factuurnummer met de knop ernaast; zonder nummer (of bij een geannuleerde aankoop) alleen tekst.
+export function invoiceCell(p, none = '') {
+  if (!p.invoice_no) return none ? h('span', { class: 'muted' }, none) : null;
+  const can = p.status == null || p.status === 'paid' || p.status === 'invoice';
+  return h('span', { class: 'inv-cell' }, h('span', { class: 'mono' }, p.invoice_no), can ? invoicePdfButton(p) : null);
+}
 const put = (root, ...kids) => root.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const each = (b) => euro(Math.round(Number(b.price_cents) / Number(b.credits)));
 let chosen = null;      // de gekozen bundel blijft staan als de pagina opnieuw tekent
@@ -139,7 +156,7 @@ export function viewCredits() {
         h('td', { 'data-label': 'Btw', class: 'num' }, euro(p.vat_cents)),
         h('td', { 'data-label': 'Totaal', class: 'num strong' }, euro(p.total_cents)),
         h('td', { 'data-label': 'Status' }, badge(label, kind)),
-        h('td', { 'data-label': 'Factuur' }, p.invoice_no ? h('span', { class: 'mono' }, p.invoice_no) : h('span', { class: 'muted' }, 'Volgt')));
+        h('td', { 'data-label': 'Factuur' }, invoiceCell(p, 'Volgt')));
     });
     const li = (...kids) => h('li', null, icon('check', 17), h('span', null, kids));
     const lr = lastResult; lastResult = null;
@@ -164,8 +181,8 @@ export function viewCredits() {
       h('section', { class: 'card' }, h('div', { class: 'cr-head' }, h('h2', null, 'Verloop'), h('p', { class: 'muted' }, 'De laatste 100 wijzigingen van je tegoed.')),
         histRows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'dtable' }, h('thead', null, h('tr', null, h('th', null, 'Datum'), h('th', null, 'Wat'), h('th', { class: 'num' }, 'Tegoed'))), h('tbody', null, histRows)))
           : h('p', { class: 'muted cr-empty' }, 'Nog geen wijzigingen. Zodra een gast zich aanmeldt, zie je dat hier.')),
-      h('section', { class: 'card' }, h('div', { class: 'cr-head' }, h('h2', null, 'Aankopen')),
-        buyRows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'dtable' }, h('thead', null, h('tr', null, h('th', null, 'Datum'), h('th', null, 'Bundel'), h('th', { class: 'num' }, 'Excl. btw'), h('th', { class: 'num' }, 'Btw'), h('th', { class: 'num' }, 'Totaal'), h('th', null, 'Status'), h('th', null, 'Factuur'))), h('tbody', null, buyRows)))
+      h('section', { class: 'card' }, h('div', { class: 'cr-head' }, h('h2', null, 'Aankopen en facturen'), h('p', { class: 'muted' }, 'Elke aankoop met een factuurnummer download je hier als pdf. Dezelfde pdf zit als bijlage bij de factuurmail.')),
+        buyRows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'dtable cr-buys' }, h('thead', null, h('tr', null, h('th', null, 'Datum'), h('th', null, 'Bundel'), h('th', { class: 'num' }, 'Excl. btw'), h('th', { class: 'num' }, 'Btw'), h('th', { class: 'num' }, 'Totaal'), h('th', null, 'Status'), h('th', null, 'Factuur'))), h('tbody', null, buyRows)))
           : h('p', { class: 'muted cr-empty' }, 'Je hebt nog geen tegoed gekocht.')));
   }
   load(true);

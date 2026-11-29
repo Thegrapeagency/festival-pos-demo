@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<title>Enquête</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="entree.css" />
+</head>
+<body>
+<main class="tpage qpage" id="page">
+  <div id="loading" class="skel-wrap" role="status">
+    <span class="sr-only">Enquête laden</span>
+    <div class="skel" style="height:34px;width:60%"></div>
+    <div class="skel" style="height:18px;width:80%"></div>
+    <div class="skel" style="height:120px;margin-top:26px"></div>
+    <div class="skel" style="height:120px"></div>
+  </div>
+
+  <div id="content" hidden>
+    <header class="thead">
+      <div class="brandbar" id="brandbar" hidden><img id="logo" alt="" /></div>
+      <p class="kicker" id="kicker"></p>
+      <h1 id="title" tabindex="-1"></h1>
+    </header>
+
+    <section class="card statecard" id="state" hidden>
+      <h2 id="state-title" tabindex="-1"></h2>
+      <p id="state-text"></p>
+      <div class="actions" id="state-actions" hidden></div>
+    </section>
+
+    <form id="survey" novalidate hidden>
+      <p class="lead" id="intro" hidden></p>
+      <p class="q-anon" id="anon" hidden></p>
+      <p class="small muted q-required" id="required-note" hidden></p>
+      <div id="questions"></div>
+      <div class="msg err" id="form-msg" role="alert"></div>
+      <button type="submit" class="btn block submit" id="submit"></button>
+    </form>
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+
+<script src="../entree-config.js"></script>
+<script src="brand.js"></script>
+<script src="common.js"></script>
+<script src="enquete.js"></script>
+</body>
+</html>

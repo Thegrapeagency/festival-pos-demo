@@ -443,6 +443,103 @@ textarea.input { display: block; min-height: 96px; resize: vertical; line-height
 .e-platform.is-scan .camwrap { background: #07242a; }
 .e-platform.is-scan .center h1 { font-size: 30px; }
 
+/* ---------- programma: sessies kiezen (aanmeldpagina en aanmelding) ---------- */
+.program, .colleagues { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--e-border); }
+.program h3, .colleagues h3 { font-size: 17px; margin-bottom: 4px; }
+.checkout.plain .buyer .program h3, .checkout.plain .buyer .colleagues h3 { display: block; }
+.program h3:focus { outline: none; box-shadow: none; }
+.sess-groups { display: grid; gap: 14px; margin-top: 12px; }
+.sess-group { margin: 0; padding: 0; min-width: 0; border: 1px solid var(--e-border); border-radius: var(--e-radius-sm); background: var(--e-surface); overflow: hidden; }
+.sess-group legend { float: left; width: 100%; padding: 9px 14px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; background: var(--e-soft); }
+.sess-round { font-weight: 700; font-size: 15px; }
+.sess-hint { font-size: 13px; color: var(--e-muted); }
+.sess-opt { clear: both; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 12px 14px; border-top: 1px solid var(--e-border); transition: background .15s ease; }
+.sess-group > .sess-opt:first-child { border-top: 0; }
+.sess-opt.on { background: var(--e-tint); }
+.sess-opt > input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--e-primary); }
+.sess-opt:has(input:focus-visible) { outline: 2px solid var(--e-text); outline-offset: -2px; }
+.sess-head { display: grid; gap: 4px; cursor: pointer; }
+.sess-opt.off .sess-head { cursor: default; }
+.sess-opt.off .sess-title { color: var(--e-muted); }
+.sess-title { font-weight: 700; font-size: 16px; line-height: 1.3; }
+.sess-nonetext { font-size: 15px; color: var(--e-muted); line-height: 24px; }
+.sess-meta { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 13.5px; color: var(--e-muted); }
+.sess-meta > span { display: inline-flex; gap: 5px; align-items: center; }
+.sess-meta .e-icon svg { width: 15px; height: 15px; }
+.sess-badges { display: flex; margin-top: 3px; }
+.sess-desc { margin-top: 7px; font-size: 14.5px; color: var(--e-muted); white-space: pre-line; }
+.sess-desc.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.sess-more { margin-top: 2px; min-height: 32px; font-size: 13.5px; font-weight: 600; }
+.sess-err:empty { display: none; }
+.sess-err { margin-top: 10px; font-size: 14.5px; }
+
+/* ---------- collega mee aanmelden ---------- */
+.colleague { margin: 14px 0 0; padding: 2px 14px 8px; min-width: 0; border: 1px solid var(--e-border); border-radius: var(--e-radius-sm); }
+.colleague legend { padding: 0 6px; margin-left: -6px; font-weight: 700; font-size: 15px; }
+.colleague .field:first-of-type { margin-top: 8px; }
+.colleague-company { margin-top: 12px; }
+.colleague-remove { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; font-size: 14.5px; color: var(--e-danger); }
+#colleague-add { margin-top: 14px; }
+#colleague-max { margin-top: 12px; }
+
+/* ---------- aanmelding: je programma ---------- */
+.program-card { margin-top: 24px; padding: 18px 20px; }
+.program-card h2 { font-size: 18px; margin-bottom: 6px; }
+.program-card h2:focus { outline: none; box-shadow: none; }
+.prog-list { list-style: none; margin: 0; padding: 0; }
+.prog-list li { display: grid; grid-template-columns: 8.2em minmax(0, 1fr); gap: 2px 14px; padding: 10px 0; border-top: 1px solid var(--e-border); }
+.prog-list li:first-child { border-top: 0; }
+.prog-time { font-size: 14.5px; color: var(--e-muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.prog-title { display: block; font-weight: 700; line-height: 1.35; }
+.prog-sub { display: block; font-size: 14px; color: var(--e-muted); }
+.prog-empty { color: var(--e-muted); }
+.program-card .actions { margin-top: 14px; }
+.program-card .msg { margin-top: 12px; }
+.e-modal.e-modal-wide { width: min(640px, calc(100vw - 24px)); }
+.e-modal .sess-groups { margin-top: 4px; }
+@media (max-width: 520px) {
+  .e-modal.e-modal-wide { width: 100vw; }
+  .prog-list li { grid-template-columns: minmax(0, 1fr); }
+  .modal-actions .btn, .program-card .actions .btn { width: 100%; }
+}
+
+/* ---------- enquête ---------- */
+.qpage { max-width: 640px; }
+.qpage h1:focus, .qpage h2:focus { outline: none; box-shadow: none; }
+.q-anon { display: flex; gap: 9px; align-items: flex-start; margin-top: 16px; padding: 11px 14px; font-size: 14.5px; border-radius: var(--e-radius-sm); background: var(--e-soft); }
+.q-anon .e-icon { margin-top: 2px; color: var(--e-muted); }
+.q-required { margin-top: 14px; }
+.q { margin: 16px 0 0; padding: 18px 18px 20px; min-width: 0; border: 1px solid var(--e-border); border-radius: var(--e-radius); background: var(--e-surface); box-shadow: var(--e-shadow); }
+.q.invalid { border-color: var(--e-danger); }
+.q-label { display: block; float: left; width: 100%; padding: 0; margin-bottom: 12px; font-weight: 700; font-size: 17px; line-height: 1.35; }
+.q > .q-label + * { clear: both; }
+.q-stars-row input, .q-nps-row input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.q-stars-row { display: flex; gap: 2px; margin-left: -6px; }
+.q-stars-row label { display: grid; place-items: center; width: 54px; height: 54px; cursor: pointer; color: var(--e-muted); border-radius: var(--e-radius-sm); }
+.q-stars-row label svg { fill: transparent; transition: fill .12s ease; }
+.q-stars-row label.on { color: var(--e-text); }
+.q-stars-row label.on svg { fill: var(--e-primary); }
+.q-stars-row label:hover { background: var(--e-soft); }
+.q-stars-row input:focus-visible + label, .q-nps-row input:focus-visible + label { outline: 2px solid var(--e-text); outline-offset: 2px; }
+.q-hint { margin-top: 4px; }
+.q-nps-row { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; }
+.q-nps-row label { display: grid; place-items: center; min-height: 46px; cursor: pointer; font-weight: 600; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--e-border); border-radius: var(--e-radius-sm); background: var(--e-soft); }
+.q-nps-row label:hover { border-color: var(--e-muted); }
+.q-nps-row input:checked + label { background: var(--e-primary); color: var(--e-on-primary); border-color: var(--e-primary); }
+.q-nps-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.q-nps-ends span:last-child { text-align: right; }
+.q-choice-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 10px; }
+.q-choice-row input { width: 22px; height: 22px; margin: 0; accent-color: var(--e-primary); }
+.q-choice-row label { padding: 10px 0; cursor: pointer; line-height: 1.4; }
+.q-count { margin-top: 5px; text-align: right; font-variant-numeric: tabular-nums; }
+.qpage .submit { margin-top: 22px; }
+@media (max-width: 559px) {
+  .q { padding: 16px 14px 18px; }
+  .q-nps-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .q-stars-row label { width: 52px; height: 52px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
   .skel { animation: none; }
@@ -458,5 +555,6 @@ textarea.input { display: block; min-height: 96px; resize: vertical; line-height
   .qrbox { width: 50mm; padding: 0; }
   .ticket.void .qrbox, .ticket.used .qrbox { opacity: 1; }
   .summary { break-inside: avoid; box-shadow: none; }
+  .program-card { break-inside: avoid; box-shadow: none; }
   .badge { border: 1px solid #999 !important; background: none !important; color: #000 !important; }
 }
