@@ -60,7 +60,7 @@ function leeg(orgNaam) {
     fee_cents: 100,
     events: [], types: [], codes: [], scan_links: [], orders: [], links: [], payouts: [],
     // Zakelijke events: soort en instellingen per event, de uitnodigingslijst en het tegoed (elke wijziging is een regel).
-    kinds: {}, regs: {}, invites: [], mailings: [],
+    kinds: {}, regs: {}, invites: [], mailings: [], requests: [],
     credits: { ledger: [{ created_at: iso(Date.now() - 40 * DAG), delta: GRATIS, reason: 'admin', label: `${GRATIS} gratis aanmeldingen bij je account` }], purchases: [] },
   };
 }
@@ -251,7 +251,7 @@ function bouwZakelijk() {
     },
   });
   d.kinds[ev.id] = 'registratie';
-  d.regs[ev.id] = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: iso(start - 2 * UUR), welcome: 'Parkeren kan gratis op het terrein van De Fabriek. De inloop begint om 12:30 uur.',
+  d.regs[ev.id] = { company: 'required', job_title: 'optional', network: true, cancel: true, deadline: iso(start - 2 * UUR), welcome: 'Parkeren kan gratis op het terrein van De Fabriek. De inloop begint om 12:30 uur.', approval: true, waitlist: true,
     badge: { format: 'a6', show_company: true, show_job: true, show_type: true, show_qr: true, accent: 'type' } };
   const soort = (id, name, capacity, description) => {
     const t = { id, event_id: ev.id, name, description, price_cents: 0, capacity, min_per_order: 1, max_per_order: 1, admits: 1, hidden: false, vat_rate: 21, valid_label: '', active: true, sort: d.types.length + 1, sale_starts_at: null, sale_ends_at: null };
@@ -259,7 +259,7 @@ function bouwZakelijk() {
   };
   const deelnemer = soort('vb-type-deelnemer', 'Deelnemer', 150, 'Voor relaties, leden en andere belangstellenden.');
   const spreker = soort('vb-type-spreker', 'Spreker', 12, 'Voor sprekers en sessieleiders.');
-  const pers = soort('vb-type-pers', 'Pers', 10, 'Voor journalisten en vakmedia.');
+  const pers = soort('vb-type-pers', 'Pers', 1, 'Voor journalisten en vakmedia.');
   d.scan_links.push({ id: 'vb-scan-balie', event_id: ev.id, label: 'Balie entree', token: tekens(r, 24, HEX), active: true, last_used_at: iso(nu - 4 * 60000) });
 
   // Eén aankoop: een bundel van 25, twee weken geleden online betaald.
@@ -307,6 +307,13 @@ function bouwZakelijk() {
       d.credits.ledger.push({ created_at: iso(weg), delta: 1, reason: 'cancel', label: `${mens.name} · ${ev.name}` });
     }
   });
+  // Goedkeuren en wachtlijst staan aan: drie aanvragen wachten op akkoord, twee journalisten staan op de wachtlijst
+  // voor het volle type Pers en één aanvraag is eerder afgewezen.
+  [['Noor van Leeuwen', 'Atelier Rond', 'Ontwerper', deelnemer, 'pending', 26], ['Ruben Achterberg', 'Sloopwerken Zuid', 'Bedrijfsleider', deelnemer, 'pending', 9], ['Fenna Kooistra', 'Provincie Voorbeeld', '', deelnemer, 'pending', 4],
+    ['Thijs Molenaar', 'Vakblad Bouwwereld', 'Redacteur', pers, 'waitlist', 50], ['Iris Verbeek', 'Cobouw Regio', 'Journalist', pers, 'waitlist', 31], ['Stef Brouwer', 'Onbekend BV', 'Verkoper', deelnemer, 'rejected', 70]].forEach(([name, company, job_title, type, status, uur], i) => {
+    d.requests.push({ id: nieuwId('aanvraag'), event_id: ev.id, name, email: slugify(name).replace(/-/g, '.') + '@example.com', company, job_title, type_id: type.id, status, created_at: iso(nu - uur * UUR),
+      custom: status === 'waitlist' ? {} : { [VRAAG_SESSIE]: SESSIES[i % SESSIES.length] } });
+  });
   // De testaanmelding van de organisator zelf: kost geen tegoed.
   d.orders.push({ id: nieuwId('order'), event_id: ev.id, order_token: tekens(r, 32, HEX), status: 'paid', is_test: true, buyer_name: 'Test Aanmelding', buyer_email: VOORBEELD_EMAIL,
     discount_cents: 0, fee_cents: 0, total_cents: 0, discount_code: null, created_at: iso(vandaag - 23 * DAG + 15 * UUR), paid_at: iso(vandaag - 23 * DAG + 15 * UUR), refunded_at: null, custom: { [VRAAG_SESSIE]: SESSIES[0] },
@@ -351,20 +358,28 @@ function gastenVan(d, e) {
   }
   return uit.sort((a, b) => String(a.name).localeCompare(String(b.name), 'nl', { sensitivity: 'base' }));
 }
+// Aanvragen (wacht op goedkeuring, wachtlijst, afgewezen): nog geen aanmelding, dus zonder bestelling en ticket. Oudste eerst.
+function aanvragenVan(d, e) {
+  const typeNaam = (id) => (d.types.find((t) => t.id === id) || {}).name || '';
+  return (d.requests || []).filter((q) => q.event_id === e.id).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+    .map((q) => ({ key: 'r:' + q.id, request_id: q.id, invite_id: null, order_id: null, ticket_id: null, name: q.name, email: q.email, company: q.company || '', job_title: q.job_title || '', type: typeNaam(q.type_id), status: q.status,
+      invited_at: null, reminded_at: null, registered_at: q.created_at, checked_in_at: null, source: 'shop', network: false, custom: q.custom || {}, code: null, order_token: null, badge_printed_at: null, is_test: false }));
+}
 function regStats(d, e) {
   const g = gastenVan(d, e).filter((x) => !x.is_test), inv = d.invites.filter((i) => i.event_id === e.id);
   const n = (s) => g.filter((x) => x.status === s).length;
-  return { listed: inv.length, invited: inv.filter((i) => i.invited_at).length, registered: n('registered') + n('checked_in'), declined: n('declined'), cancelled: n('cancelled'), checked_in: n('checked_in'), no_response: n('invited') };
+  return { listed: inv.length, invited: inv.filter((i) => i.invited_at).length, registered: n('registered') + n('checked_in'), declined: n('declined'), cancelled: n('cancelled'), checked_in: n('checked_in'), no_response: n('invited'),
+    pending: (d.requests || []).filter((q) => q.event_id === e.id && q.status === 'pending').length, waitlist: (d.requests || []).filter((q) => q.event_id === e.id && q.status === 'waitlist').length };
 }
 function ticketVan(d, id) { for (const o of d.orders) { const t = o.tickets.find((x) => x.id === id); if (t) return t; } return null; }
-function meldAan(d, e, p, bron) {
+function meldAan(d, e, p, bron, ookVol) {
   const naam = String(p.name || '').trim().slice(0, 120), mail = String(p.email || '').trim().toLowerCase();
   if (naam.length < 2) throw new Fout('bad_name');
   if (mail ? !MAIL_OK.test(mail) : p.mail) throw new Fout('bad_email');
   const actief = d.types.filter((t) => t.event_id === e.id && t.active);
   const type = (p.ticket_type_id && actief.find((t) => t.id === p.ticket_type_id)) || actief[0];
   if (!type) throw new Fout('sold_out');
-  if (type.capacity != null && verkocht(d, type.id) >= type.capacity) throw new Fout('sold_out');
+  if (!ookVol && type.capacity != null && verkocht(d, type.id) >= type.capacity) throw new Fout('sold_out');
   if (mail && d.orders.some((o) => o.event_id === e.id && o.status === 'paid' && !o.is_test && o.buyer_email === mail)) throw new Fout('already_registered');
   if (type.price_cents === 0 && tegoed(d) <= 0) throw new Fout('no_credits');
   const inv = p.invite_id ? d.invites.find((i) => i.id === p.invite_id && i.event_id === e.id) : null;
@@ -649,7 +664,9 @@ const RPC = {
     const limit = Math.min(Number(p.limit) || 50, 5000), offset = Math.max(Number(p.offset) || 0, 0);
     const past = { all: () => true, registered: (g) => g.status === 'registered' || g.status === 'checked_in', checked_in: (g) => g.status === 'checked_in', not_checked_in: (g) => g.status === 'registered',
       invited: (g) => g.status === 'invited', new: (g) => g.status === 'new', declined: (g) => g.status === 'declined', cancelled: (g) => g.status === 'cancelled' }[f] || (() => true);
-    const lijst = gastenVan(d, e).filter((g) => past(g) && (!q || [g.name, g.email, g.company, g.job_title, g.code].some((v) => String(v || '').toLowerCase().includes(q))));
+    const open = aanvragenVan(d, e);
+    const bron = ['pending', 'waitlist', 'rejected'].includes(f) ? open.filter((g) => g.status === f) : open.filter((g) => f === 'all' && g.status !== 'rejected').concat(gastenVan(d, e).filter(past));
+    const lijst = bron.filter((g) => ( !q || [g.name, g.email, g.company, g.job_title, g.code].some((v) => String(v || '').toLowerCase().includes(q))));
     return { total: lijst.length, guests: lijst.slice(offset, offset + limit) };
   },
   entree_invite_save(d, p) {
@@ -750,6 +767,29 @@ const FN_WERKT = {
     if (!wie.length) throw new Fout('no_recipients');
     d.mailings.push({ event_id: e.id, dag });
     return { ok: true, sent: wie.length, failed: 0 };
+  },
+  // Een aanvraag goedkeuren (ook van de wachtlijst, ook als het type vol is) of afwijzen.
+  'request-decide'(d, p) {
+    const q = (d.requests || []).find((x) => x.id === p.request_id);
+    if (!q) throw new Fout('forbidden');
+    if (!['pending', 'waitlist'].includes(q.status)) throw new Fout('not_allowed');
+    if (p.action === 'reject') { q.status = 'rejected'; return { ok: true, action: 'reject', mail: p.mail ? 'sent' : 'skipped' }; }
+    const o = meldAan(d, eigenEvent(d, q.event_id), { name: q.name, email: q.email, company: q.company, job_title: q.job_title, ticket_type_id: q.type_id, mail: true }, 'shop', true);
+    o.custom = q.custom || {};
+    d.requests = d.requests.filter((x) => x !== q);
+    return { ok: true, action: 'approve', order_id: o.id, mail: 'sent' };
+  },
+  // De wachtlijst doorschuiven: de oudste eerst, zolang het type plek heeft en er tegoed is.
+  'waitlist-run'(d, p) {
+    const e = eigenEvent(d, p.event_id);
+    let promoted = 0;
+    for (const q of (d.requests || []).filter((x) => x.event_id === e.id && x.status === 'waitlist').sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))) {
+      try { const o = meldAan(d, e, { name: q.name, email: q.email, company: q.company, job_title: q.job_title, ticket_type_id: q.type_id, mail: true }, 'shop'); o.custom = q.custom || {}; }
+      catch { continue; }
+      d.requests = d.requests.filter((x) => x !== q);
+      promoted++;
+    }
+    return { ok: true, promoted };
   },
   // In het voorbeeld staat online betalen uit: het tegoed staat er direct bij, zoals bij een aankoop op factuur.
   'credits-buy'(d, p) {
