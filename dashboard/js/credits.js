@@ -10,15 +10,16 @@ const REASON = { registration: 'Aanmelding', cancel: 'Tegoed terug na afmelden o
 const PSTATUS = { paid: ['Betaald', 'green'], invoice: ['Op factuur', 'blue'], pending: ['Wacht op betaling', 'amber'], canceled: ['Geannuleerd', 'grey'] };
 const dayShort = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }); };
 // Knop "Download pdf" bij een aankoop met een factuurnummer, of bij een creditnota (note = true: p is dan de creditnota).
-// De server geeft het bestand zelf terug; de naam komt uit het antwoord, met het nummer als terugval. Ook gebruikt in platformbeheer.
-export function invoicePdfButton(p, note = false) {
+// De server geeft het bestand zelf terug; de naam komt uit het antwoord, met het nummer als terugval. Ook gebruikt in platformbeheer
+// (short: alleen "Pdf" op de knop, voor de brede overzichten).
+export function invoicePdfButton(p, note = false, short = false) {
   const no = String((note ? p.credit_no : p.invoice_no) || '');
   const fallback = `${note ? 'Creditnota' : 'Factuur'}-${no.replace(/[^A-Za-z0-9._-]/g, '') || 'tegoed'}.pdf`;
   const b = h('button', { class: 'btn btn-sm inv-pdf', type: 'button', 'aria-label': `${note ? 'Creditnota' : 'Factuur'} ${no} downloaden als pdf`, onclick: () => guard(b, async () => {
     const f = await fnFile('invoice-pdf', note ? { note_id: p.id } : { id: p.id });
     download(/\.pdf$/i.test(f.filename || '') ? f.filename : fallback, f.blob);
     return true;
-  }) }, icon('download', 15), 'Download pdf');
+  }) }, icon('download', 15), short ? 'Pdf' : 'Download pdf');
   return b;
 }
 // De creditnota's bij een aankoop: nummer, aantal, bedrag en datum, elk met een pdf-knop. Geeft null als er geen zijn.
@@ -39,6 +40,15 @@ export function invoiceCell(p, none = '') {
   const cell = h('span', { class: 'inv-cell' }, h('span', { class: 'mono' }, p.invoice_no), can ? invoicePdfButton(p) : null);
   return notes ? h('div', { class: 'inv-stack' }, cell, notes) : cell;
 }
+// Landen voor de factuur. Binnen de EU kan de btw verlegd worden; buiten de EU rekenen we geen Nederlandse btw.
+const EU_TOP = [['NL', 'Nederland'], ['BE', 'België'], ['DE', 'Duitsland']];
+const EU_REST = [['BG', 'Bulgarije'], ['CY', 'Cyprus'], ['DK', 'Denemarken'], ['EE', 'Estland'], ['FI', 'Finland'], ['FR', 'Frankrijk'], ['GR', 'Griekenland'], ['HU', 'Hongarije'], ['IE', 'Ierland'], ['IT', 'Italië'], ['HR', 'Kroatië'],
+  ['LV', 'Letland'], ['LT', 'Litouwen'], ['LU', 'Luxemburg'], ['MT', 'Malta'], ['AT', 'Oostenrijk'], ['PL', 'Polen'], ['PT', 'Portugal'], ['RO', 'Roemenië'], ['SI', 'Slovenië'], ['SK', 'Slowakije'], ['ES', 'Spanje'], ['CZ', 'Tsjechië'], ['SE', 'Zweden']];
+const NON_EU = [['GB', 'Verenigd Koninkrijk'], ['CH', 'Zwitserland'], ['NO', 'Noorwegen'], ['US', 'Verenigde Staten'], ['XX', 'Ander land buiten de EU']];
+const IS_EU = new Set([...EU_TOP, ...EU_REST].map((c) => c[0]));
+const cleanVat = (v) => String(v || '').trim().toUpperCase().replace(/[\s.]/g, '');
+// Welke btw-regel geldt: 'nl' (21%), 'reverse' (verlegd binnen de EU) of 'outside_eu'. De server beslist uiteindelijk.
+export const vatModeOf = (country, vatNo) => (country === 'NL' ? 'nl' : IS_EU.has(country) ? (cleanVat(vatNo) ? 'reverse' : 'nl') : 'outside_eu');
 const put = (root, ...kids) => root.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const each = (b) => euro(Math.round(Number(b.price_cents) / Number(b.credits)));
 let chosen = null;      // de gekozen bundel blijft staan als de pagina opnieuw tekent
@@ -68,7 +78,7 @@ export function viewCredits() {
     const vat = S.reg && S.reg.vat_rate != null ? Number(S.reg.vat_rate) : 21;
     const history = Array.isArray(c.history) ? c.history : [], purchases = Array.isArray(c.purchases) ? c.purchases : [];
     const pending = purchases.some((p) => p.status === 'pending');
-    const openInvoice = purchases.some((p) => p.status === 'invoice');
+    const openInvoice = purchases.some((p) => p.status === 'invoice' && !p.paid_at);   // een afgeboekte factuur houdt status 'invoice' en krijgt paid_at
     if (!bundles.some((b) => b.id === chosen)) chosen = (bundles.find((b) => b.id === 'b100') || bundles[0] || {}).id || null;
 
     const kpi = (label, value, sub, cls) => h('div', { class: 'kpi' + (cls ? ' ' + cls : '') }, h('p', { class: 'kpi-label' }, label), h('p', { class: 'kpi-value' }, value), sub ? h('p', { class: 'kpi-sub' }, sub) : null);
@@ -90,9 +100,15 @@ export function viewCredits() {
     function sum() {
       const b = bundles.find((x) => x.id === chosen);
       if (!b) { sumEl.replaceChildren(); pay.disabled = true; return; }
-      const vatCents = Math.round(b.price_cents * vat / 100), total = b.price_cents + vatCents;
+      const mode = vatModeOf(country.value, vatNo.value);
+      const vatCents = mode === 'nl' ? Math.round(b.price_cents * vat / 100) : 0, total = b.price_cents + vatCents;
       const row = (k, v, strong) => h('div', { class: 'sum-row' }, h('span', null, k), strong ? h('strong', null, v) : h('span', null, v));
-      sumEl.replaceChildren(row(`Bundel van ${num(b.credits)} aanmeldingen`, euro(b.price_cents)), row(`Btw ${vat}%`, euro(vatCents)), row('Totaal', euro(total), true));
+      const note = mode === 'reverse' ? 'We controleren je btw-nummer bij VIES, het register van de Europese Unie. Klopt het, dan staat op de factuur dat de btw is verlegd.'
+        : mode === 'outside_eu' ? 'Je bedrijf zit buiten de EU: op de factuur staat geen Nederlandse btw.'
+        : country.value !== 'NL' ? 'Met een geldig btw-nummer bestel je zonder Nederlandse btw: de btw wordt dan verlegd.' : '';
+      sumEl.replaceChildren(...[row(`Bundel van ${num(b.credits)} aanmeldingen`, euro(b.price_cents)),
+        row(mode === 'reverse' ? 'Btw verlegd' : mode === 'outside_eu' ? 'Geen Nederlandse btw' : `Btw ${vat}%`, euro(vatCents)), row('Totaal', euro(total), true),
+        note ? h('p', { class: 'hint sum-note' }, note) : null].filter(Boolean));
       pay.replaceChildren(document.createTextNode(`Afrekenen: ${euro(total)}`));
     }
 
@@ -101,18 +117,23 @@ export function viewCredits() {
     const company = h('input', { type: 'text', maxlength: '120', autocomplete: 'organization', value: saved.company || org.name || '' });
     const address = h('input', { type: 'text', maxlength: '160', autocomplete: 'street-address', value: saved.address || '', placeholder: 'Straat en huisnummer' });
     const zipCity = h('input', { type: 'text', maxlength: '120', value: saved.zip_city || '', placeholder: '1234 AB Plaats' });
-    const vatNo = h('input', { type: 'text', maxlength: '20', value: saved.vat_no || '', placeholder: 'NL123456789B01', autocapitalize: 'characters', spellcheck: false });
+    const vatNo = h('input', { type: 'text', maxlength: '20', value: saved.vat_no || '', placeholder: 'NL123456789B01', autocapitalize: 'characters', spellcheck: false, oninput: () => { setError(vatNo, ''); sum(); } });
+    const opt = ([code, name]) => h('option', { value: code }, name);
+    const country = h('select', { autocomplete: 'country', onchange: () => { setError(vatNo, ''); sum(); } }, EU_TOP.map(opt), h('optgroup', { label: 'Overige EU-landen' }, EU_REST.map(opt)), h('optgroup', { label: 'Buiten de EU' }, NON_EU.map(opt)));
+    country.value = [...EU_TOP, ...EU_REST, ...NON_EU].some((c) => c[0] === saved.country) ? saved.country : 'NL';
     const email = h('input', { type: 'email', maxlength: '200', inputmode: 'email', autocomplete: 'email', value: saved.email || org.contact_email || sessionEmail() || '' });
     const form = h('form', { class: 'card pad', novalidate: true, onsubmit: async (ev) => {
       ev.preventDefault();
       const b = bundles.find((x) => x.id === chosen);
       if (!b) return;
-      const bill = { company: company.value.trim(), address: address.value.trim(), zip_city: zipCity.value.trim(), vat_no: vatNo.value.trim().toUpperCase().replace(/[\s.]/g, ''), email: email.value.trim().toLowerCase() };
+      const bill = { company: company.value.trim(), address: address.value.trim(), zip_city: zipCity.value.trim(), vat_no: cleanVat(vatNo.value), email: email.value.trim().toLowerCase(), country: country.value };
       const errs = [
         [company, bill.company.length >= 2 ? '' : 'Vul de bedrijfsnaam in zoals die op de factuur moet staan.'],
         [address, bill.address.length >= 3 ? '' : 'Vul straat en huisnummer in.'],
         [zipCity, bill.zip_city.length >= 4 ? '' : 'Vul postcode en plaats in.'],
-        [vatNo, !bill.vat_no || /^[A-Z]{2}[A-Z0-9]{6,14}$/.test(bill.vat_no) ? '' : 'Dit btw-nummer klopt niet. Een Nederlands nummer ziet eruit als NL123456789B01. Je mag het veld ook leeg laten.'],
+        // Een buitenlands nummer controleert de server (bij VIES); hier alleen de grove vorm.
+        [vatNo, !bill.vat_no ? '' : bill.country === 'NL' ? (/^[A-Z]{2}[A-Z0-9]{6,14}$/.test(bill.vat_no) ? '' : 'Dit btw-nummer klopt niet. Een Nederlands nummer ziet eruit als NL123456789B01. Je mag het veld ook leeg laten.')
+          : /^[A-Z0-9+*]{4,16}$/.test(bill.vat_no) ? '' : 'Dit btw-nummer klopt niet. Vul het in zoals het op je eigen facturen staat, of laat het veld leeg.'],
         [email, EMAIL.test(bill.email) ? '' : 'Vul het e-mailadres in waar de factuur naartoe moet.'],
       ];
       let bad = null;
@@ -120,7 +141,14 @@ export function viewCredits() {
       if (bad) return bad.focus();
       if (!bill.vat_no) delete bill.vat_no;
       local.set(BILL_KEY, JSON.stringify(bill));
-      const r = await guard(pay, () => fn('credits-buy', { bundle: b.id, billing: bill, return_base: new URL('..', location.href).href.replace(/\/$/, '') }));
+      const r = await guard(pay, async () => {
+        try { return await fn('credits-buy', { bundle: b.id, billing: bill, return_base: new URL('..', location.href).href.replace(/\/$/, '') }); }
+        catch (ex) {
+          // Het btw-nummer is onbekend bij VIES: de melding van de server staat bij het veld.
+          if (ex && ex.code === 'bad_vat_no') { setError(vatNo, ex.message); vatNo.focus(); }
+          throw ex;
+        }
+      });
       if (!r) return;
       // Alleen naar een https-adres (of localhost bij lokaal testen).
       if (r.mode === 'mollie' && /^(https:\/\/|http:\/\/localhost(:\d+)?\/)[^\s"'<>]+$/.test(String(r.checkout_url || ''))) {
@@ -143,7 +171,8 @@ export function viewCredits() {
       h('h3', { class: 'cr-sub' }, 'Factuurgegevens'),
       field('Bedrijfsnaam', company),
       h('div', { class: 'grid2' }, field('Adres', address), field('Postcode en plaats', zipCity)),
-      h('div', { class: 'grid2' }, field('Btw-nummer', vatNo, { optional: true }), field('E-mailadres voor de factuur', email)),
+      h('div', { class: 'grid2' }, field('Land', country), field('Btw-nummer', vatNo, { optional: true })),
+      field('E-mailadres voor de factuur', email),
       sumEl,
       openInvoice ? notice('warn', h('strong', null, 'Er staat nog een factuur open. '), 'Zodra die betaald is, kun je opnieuw tegoed kopen.') : null,
       h('div', { class: 'form-actions' }, pay),
@@ -160,7 +189,7 @@ export function viewCredits() {
         h('td', { 'data-label': 'Tegoed', class: 'num strong' + (delta < 0 ? ' cr-min' : ' cr-plus') }, (delta > 0 ? '+' : delta < 0 ? '−' : '') + num(Math.abs(delta))));
     });
     const buyRows = purchases.map((p) => {
-      const [label, kind] = PSTATUS[p.status] || ['Onbekend', 'grey'];
+      const [label, kind] = (p.status === 'invoice' && p.paid_at ? PSTATUS.paid : PSTATUS[p.status]) || ['Onbekend', 'grey'];
       const b = bundles.find((x) => x.id === p.bundle);
       return h('tr', null,
         h('td', { 'data-label': 'Datum' }, dayShort(p.created_at)),

@@ -52,6 +52,7 @@ const ERR = {
   bad_bundle: 'Deze bundel bestaat niet (meer). Laad de pagina opnieuw en kies een bundel.',
   bad_billing: 'De factuurgegevens kloppen niet. Controleer bedrijfsnaam, adres, postcode en plaats en het e-mailadres.',
   invoice_open: 'Er staat nog een onbetaalde factuur open. Zodra die betaald is, kun je opnieuw tegoed kopen.',
+  bad_vat_no: 'Dit btw-nummer is niet bekend bij VIES, de Europese btw-controle. Controleer het nummer, of laat het veld leeg om met Nederlandse btw te bestellen.',
   'invalid input': 'Een van de ingevulde waarden klopt niet. Controleer de getallen en datums.',
   'out of range': 'Een van de getallen is te groot.',
   violates: 'Een van de ingevulde waarden is niet toegestaan. Controleer het formulier.',

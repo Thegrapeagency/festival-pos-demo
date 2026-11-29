@@ -229,6 +229,9 @@ export function platformBilling() {
   const HANDLED = (n) => (n.paid_via === 'mollie' ? (n.mollie_refund === 'failed' ? ['Terugstorten mislukt', 'amber'] : ['Teruggestort via Mollie', 'green']) : ['Factuur', 'grey']);
   const INV_STATE = { paid: ['Betaald', 'green'], open: ['Open', 'amber'], void: ['Vervallen', 'grey'] };
   const VIA = { mollie: 'Mollie', invoice: 'Op factuur' };
+  const VAT_RULE = { nl: '21%', reverse: 'Verlegd', outside_eu: 'Buiten EU' };
+  const VAT_CHECK = { valid: 'Gecontroleerd bij VIES', unverified: 'Nog niet gecontroleerd bij VIES', none: '' };
+  const vatRule = (x) => VAT_RULE[x.vat_mode] || VAT_RULE.nl;
   const csvDay = (iso) => { if (!iso) return ''; const d = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return isNaN(d) ? '' : `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}`; };
   const comma = (c, sign = 1) => { const v = sign * (Number(c) || 0) / 100; return (v === 0 ? 0 : v).toFixed(2).replace('.', ','); };
   const neg = (c) => (Number(c) ? `− ${euro(c)}` : euro(0));
@@ -264,49 +267,52 @@ export function platformBilling() {
   }
   const invoiceLedger = ledger({ what: 'Facturen', fnName: 'entree_platform_invoices', key: 'invoices', csvName: 'facturen',
     emptyTitle: 'Geen facturen in deze periode', emptyText: 'Kies een andere periode. Een factuur telt mee op de dag van betalen bij Mollie, of op de dag van bestellen bij een bestelling op factuur.',
-    csvRows: (list) => [['Factuurnummer', 'Factuurdatum', 'Organisatie', 'Bedrijf', 'Btw-nummer', 'E-mail', 'Aantal', 'Bedrag excl. btw', 'Btw', 'Totaal', 'Betaalwijze', 'Status', 'Betaald op', 'Gecrediteerd', 'Herinneringen'],
+    csvRows: (list) => [['Factuurnummer', 'Factuurdatum', 'Organisatie', 'Bedrijf', 'Btw-nummer', 'E-mail', 'Aantal', 'Bedrag excl. btw', 'Btw', 'Totaal', 'Betaalwijze', 'Status', 'Betaald op', 'Gecrediteerd', 'Herinneringen', 'Land', 'Btw-regel', 'Btw-controle'],
       ...list.map((x) => [x.invoice_no, csvDay(x.invoice_date), x.organization, x.company, x.vat_no, x.email, x.credits, comma(x.amount_cents), comma(x.vat_cents), comma(x.total_cents), VIA[x.paid_via] || '', (INV_STATE[x.state] || [''])[0],
-        x.state === 'paid' ? csvDay(x.paid_at) : '', comma(x.credited_cents), Number(x.reminders) || 0])],
+        x.state === 'paid' ? csvDay(x.paid_at) : '', comma(x.credited_cents), Number(x.reminders) || 0, x.country || 'NL', vatRule(x), VAT_CHECK[x.vat_check] || ''])],
     table: (list, t) => h('table', { class: 'dtable', id: 'platform-all-invoices' },
-      h('thead', null, h('tr', null, th('Factuur'), th('Datum'), th('Organisatie'), th('Aantal', 'num'), th('Excl. btw', 'num'), th('Btw', 'num'), th('Totaal', 'num'), th('Betaalwijze'), th('Status'), th('Gecrediteerd', 'num'), th(h('span', { class: 'sr' }, 'Pdf')))),
+      h('thead', null, h('tr', null, th('Factuur'), th('Datum'), th('Organisatie'), th('Aantal', 'num'), th('Excl. btw', 'num'), th('Btw', 'num'), th('Btw-regel'), th('Totaal', 'num'), th('Betaalwijze'), th('Status'), th('Gecrediteerd', 'num'), th(h('span', { class: 'sr' }, 'Pdf')))),
       h('tbody', null, list.map((x) => { const st = INV_STATE[x.state] || [String(x.state || ''), 'grey']; return h('tr', null,
-        h('td', { 'data-label': 'Factuur', class: 'mono' }, x.invoice_no || ''),
+        h('td', { 'data-label': 'Factuur' }, h('span', { class: 'mono' }, x.invoice_no || '')),
         h('td', { 'data-label': 'Datum' }, dayShort(x.invoice_date)),
-        h('td', { 'data-label': 'Organisatie', class: 'strong' }, x.organization || '', x.company && x.company !== x.organization ? h('small', null, x.company) : null),
+        h('td', { 'data-label': 'Organisatie', class: 'strong' }, h('div', { class: 'pb-org' }, h('span', null, x.organization || ''), x.company && x.company !== x.organization ? h('small', null, x.company) : null)),
         h('td', { 'data-label': 'Aantal', class: 'num' }, num(x.credits)),
         h('td', { 'data-label': 'Excl. btw', class: 'num' }, euro(x.amount_cents)),
         h('td', { 'data-label': 'Btw', class: 'num' }, euro(x.vat_cents)),
+        h('td', { 'data-label': 'Btw-regel' }, h('div', { class: 'pb-org' }, h('span', { class: 'pb-rule' }, vatRule(x), ' ', h('span', { class: 'mono' }, x.country || 'NL')),
+          x.vat_check === 'unverified' ? h('small', { class: 'cn-warn' }, 'Btw-nummer nog niet gecontroleerd bij VIES') : null)),
         h('td', { 'data-label': 'Totaal', class: 'num strong' }, euro(x.total_cents)),
         h('td', { 'data-label': 'Betaalwijze' }, VIA[x.paid_via] || ''),
         h('td', { 'data-label': 'Status' }, badge(st[0], st[1])),
-        h('td', { 'data-label': 'Gecrediteerd', class: 'num' }, Number(x.credited_cents) ? [neg(x.credited_cents), h('small', null, `${num(x.credited_credits)} van ${num(x.credits)}`)] : ''),
-        h('td', { class: 'act' }, x.invoice_no ? invoicePdfButton(x) : null)); })),
+        h('td', { 'data-label': 'Gecrediteerd', class: 'num' }, Number(x.credited_cents) ? h('div', { class: 'pb-split' }, h('span', null, neg(x.credited_cents)), h('small', null, `${num(x.credited_credits)} van ${num(x.credits)}`)) : ''),
+        h('td', { class: 'act' }, x.invoice_no ? invoicePdfButton(x, false, true) : null)); })),
       h('tfoot', null, h('tr', { class: 'pb-total' },
         h('td', { 'data-label': 'Periode', class: 'strong', colspan: '3' }, `Totaal van ${Number(t.count) === 1 ? '1 factuur' : `${num(t.count)} facturen`}`),
         h('td', { 'data-label': 'Aantal', class: 'num' }, num(list.reduce((a, x) => a + (Number(x.credits) || 0), 0))),
         h('td', { 'data-label': 'Excl. btw', class: 'num strong' }, euro(t.amount_cents)),
         h('td', { 'data-label': 'Btw', class: 'num strong' }, euro(t.vat_cents)),
+        h('td', null),
         h('td', { 'data-label': 'Totaal', class: 'num strong' }, euro(t.total_cents)),
         h('td', { 'data-label': 'Staat nog open', colspan: '2' }, h('span', { class: 'pb-open' }, `Nog open: ${euro(t.open_cents)}`)),
         h('td', { 'data-label': 'Gecrediteerd', class: 'num strong' }, neg(t.credited_cents)),
         h('td', null)))) });
   const noteLedger = ledger({ what: "Creditnota's", fnName: 'entree_platform_credit_notes', key: 'credit_notes', csvName: 'creditnotas',
     emptyTitle: "Geen creditnota's in deze periode", emptyText: 'Kies een andere periode, of betaal hierboven tegoed terug met de knop Terugbetalen.',
-    csvRows: (list) => [['Creditnotanummer', 'Datum', 'Organisatie', 'Bedrijf', 'Btw-nummer', 'E-mail', 'Factuurnummer', 'Aantal', 'Bedrag excl. btw', 'Btw', 'Totaal', 'Afhandeling', 'Reden'],
-      ...list.map((n) => [n.credit_no, csvDay(n.created_at), n.organization, n.company, n.vat_no, n.email, n.invoice_no, n.credits, comma(n.amount_cents, -1), comma(n.vat_cents, -1), comma(n.total_cents, -1), HANDLED(n)[0], n.reason])],
+    csvRows: (list) => [['Creditnotanummer', 'Datum', 'Organisatie', 'Bedrijf', 'Btw-nummer', 'E-mail', 'Factuurnummer', 'Aantal', 'Bedrag excl. btw', 'Btw', 'Totaal', 'Afhandeling', 'Reden', 'Land', 'Btw-regel'],
+      ...list.map((n) => [n.credit_no, csvDay(n.created_at), n.organization, n.company, n.vat_no, n.email, n.invoice_no, n.credits, comma(n.amount_cents, -1), comma(n.vat_cents, -1), comma(n.total_cents, -1), HANDLED(n)[0], n.reason, n.country || 'NL', vatRule(n)])],
     table: (list, t) => h('table', { class: 'dtable', id: 'platform-credit-notes' },
       h('thead', null, h('tr', null, th('Creditnota'), th('Datum'), th('Organisatie'), th('Bij factuur'), th('Aantal', 'num'), th('Excl. btw', 'num'), th('Btw', 'num'), th('Totaal', 'num'), th('Afhandeling'), th(h('span', { class: 'sr' }, 'Pdf')))),
       h('tbody', null, list.map((n) => { const st = HANDLED(n); return h('tr', null,
-        h('td', { 'data-label': 'Creditnota', class: 'mono' }, n.credit_no || ''),
+        h('td', { 'data-label': 'Creditnota' }, h('span', { class: 'mono' }, n.credit_no || '')),
         h('td', { 'data-label': 'Datum' }, dayShort(n.created_at)),
-        h('td', { 'data-label': 'Organisatie', class: 'strong' }, n.organization || '', n.reason ? h('small', null, n.reason) : null),
-        h('td', { 'data-label': 'Bij factuur', class: 'mono' }, n.invoice_no || ''),
+        h('td', { 'data-label': 'Organisatie', class: 'strong' }, h('div', { class: 'pb-org' }, h('span', null, n.organization || ''), n.reason ? h('small', null, n.reason) : null, n.vat_mode && n.vat_mode !== 'nl' ? h('small', null, `${vatRule(n)} ${n.country || ''}`.trim()) : null)),
+        h('td', { 'data-label': 'Bij factuur' }, h('span', { class: 'mono' }, n.invoice_no || '')),
         h('td', { 'data-label': 'Aantal', class: 'num' }, num(n.credits)),
         h('td', { 'data-label': 'Excl. btw', class: 'num' }, neg(n.amount_cents)),
         h('td', { 'data-label': 'Btw', class: 'num' }, neg(n.vat_cents)),
         h('td', { 'data-label': 'Totaal', class: 'num strong' }, neg(n.total_cents)),
         h('td', { 'data-label': 'Afhandeling' }, badge(st[0], st[1])),
-        h('td', { class: 'act' }, invoicePdfButton(n, true))); })),
+        h('td', { class: 'act' }, invoicePdfButton(n, true, true))); })),
       h('tfoot', null, h('tr', { class: 'pb-total' },
         h('td', { 'data-label': 'Periode', class: 'strong', colspan: '4' }, `Totaal van ${Number(t.count) === 1 ? '1 creditnota' : `${num(t.count)} creditnota's`}`),
         h('td', { 'data-label': 'Aantal', class: 'num' }, num(list.reduce((a, n) => a + (Number(n.credits) || 0), 0))),
@@ -317,14 +323,34 @@ export function platformBilling() {
   // Btw per kwartaal: facturen min creditnota's. We halen alle kwartalen op en filteren hier op jaar.
   const vatBody = h('div', { 'aria-live': 'polite' }, spinner('Btw-overzicht laden'));
   const vatYear = h('select', { 'aria-label': 'Jaar' }, h('option', { value: '' }, 'Alle jaren'));
-  let vatAll = [], vatSeq = 0;
+  let vatAll = [], icpAll = [], vatSeq = 0;
+  const icpBody = h('div', { 'aria-live': 'polite' });
+  const icpShown = () => icpAll.filter((x) => !vatYear.value || String(x.year) === vatYear.value);
+  const icpExport = h('button', { class: 'btn', type: 'button', disabled: true, onclick: () => {
+    const list = icpShown();
+    csvDownload(`opgaaf-icp-${vatYear.value || 'alle-jaren'}.csv`, [['Jaar', 'Kwartaal', 'Land', 'Btw-nummer', 'Bedrijf', 'Bedrag'], ...list.map((x) => [x.year, `Q${x.quarter}`, x.country, x.vat_no, x.company, comma(x.amount_cents)])]);
+    toast(`${num(list.length)} ${list.length === 1 ? 'regel' : 'regels'} geëxporteerd.`);
+  } }, icon('download', 16), 'Exporteer CSV');
+  function drawIcp() {
+    const list = icpShown();
+    icpExport.disabled = !list.length;
+    icpBody.replaceChildren(list.length ? h('div', { class: 'card table-wrap' }, h('table', { class: 'dtable', id: 'platform-icp' },
+      h('thead', null, h('tr', null, th('Kwartaal'), th('Land'), th('Btw-nummer'), th('Bedrijf'), th('Bedrag', 'num'))),
+      h('tbody', null, list.map((x) => h('tr', null,
+        h('td', { 'data-label': 'Kwartaal', class: 'strong' }, `${x.year} Q${x.quarter}`),
+        h('td', { 'data-label': 'Land' }, h('span', { class: 'mono' }, x.country || '')),
+        h('td', { 'data-label': 'Btw-nummer' }, h('span', { class: 'mono' }, x.vat_no || '')),
+        h('td', { 'data-label': 'Bedrijf' }, x.company || ''),
+        h('td', { 'data-label': 'Bedrag', class: 'num strong' }, signed(x.amount_cents)))))))
+      : h('div', { class: 'card' }, empty('check', 'Niets voor de opgaaf ICP', 'Er is in deze periode geen omzet met verlegde btw aan ondernemers in andere EU-landen.')));
+  }
   const vatShown = () => vatAll.filter((q) => !vatYear.value || String(q.year) === vatYear.value);
   const part = (o, k) => Number(o && o[k]) || 0;
   const vatExport = h('button', { class: 'btn', type: 'button', disabled: true, onclick: () => {
     const list = vatShown();
     csvDownload(`btw-per-kwartaal-${vatYear.value || 'alle-jaren'}.csv`,
-      [['Jaar', 'Kwartaal', 'Facturen', 'Omzet excl. btw', 'Btw facturen', "Creditnota's", 'Gecrediteerd excl. btw', "Btw creditnota's", 'Netto omzet', 'Netto btw'],
-        ...list.map((q) => [q.year, `Q${q.quarter}`, part(q.invoices, 'count'), comma(part(q.invoices, 'amount_cents')), comma(part(q.invoices, 'vat_cents')), part(q.credit_notes, 'count'), comma(part(q.credit_notes, 'amount_cents')), comma(part(q.credit_notes, 'vat_cents')), comma(q.net_amount_cents), comma(q.net_vat_cents)])]);
+      [['Jaar', 'Kwartaal', 'Facturen', 'Omzet excl. btw', 'Btw facturen', "Creditnota's", 'Gecrediteerd excl. btw', "Btw creditnota's", 'Netto omzet', 'Netto btw', 'Netto omzet Nederland 21%', 'Netto omzet verlegd EU', 'Netto omzet buiten EU'],
+        ...list.map((q) => [q.year, `Q${q.quarter}`, part(q.invoices, 'count'), comma(part(q.invoices, 'amount_cents')), comma(part(q.invoices, 'vat_cents')), part(q.credit_notes, 'count'), comma(part(q.credit_notes, 'amount_cents')), comma(part(q.credit_notes, 'vat_cents')), comma(q.net_amount_cents), comma(q.net_vat_cents), comma(q.nl_amount_cents), comma(q.reverse_amount_cents), comma(q.outside_amount_cents)])]);
     toast(`${num(list.length)} ${list.length === 1 ? 'kwartaal' : 'kwartalen'} geëxporteerd.`);
   } }, icon('download', 16), 'Exporteer CSV');
   const signed = (c) => (Number(c) < 0 ? `− ${euro(-Number(c))}` : euro(c));
@@ -342,8 +368,9 @@ export function platformBilling() {
         h('td', { 'data-label': "Creditnota's", class: 'num' }, num(part(q.credit_notes, 'count'))),
         h('td', { 'data-label': 'Gecrediteerd excl. btw', class: 'num' }, neg(part(q.credit_notes, 'amount_cents'))),
         h('td', { 'data-label': "Btw creditnota's", class: 'num' }, neg(part(q.credit_notes, 'vat_cents'))),
-        h('td', { 'data-label': 'Netto omzet', class: 'num strong' }, signed(q.net_amount_cents)),
-        h('td', { 'data-label': 'Netto btw', class: 'num pb-vat-net' }, h('strong', null, signed(q.net_vat_cents)), h('small', null, 'af te dragen'))))))));
+        h('td', { 'data-label': 'Netto omzet', class: 'num' }, h('div', { class: 'pb-split' }, h('strong', null, signed(q.net_amount_cents)),
+          h('small', null, `Nederland 21%: ${signed(q.nl_amount_cents)}`), h('small', null, `Verlegd EU: ${signed(q.reverse_amount_cents)}`), h('small', null, `Buiten EU: ${signed(q.outside_amount_cents)}`))),
+        h('td', { 'data-label': 'Netto btw', class: 'num pb-vat-net' }, h('div', { class: 'pb-split' }, h('strong', null, signed(q.net_vat_cents)), h('small', null, 'af te dragen')))))))));
   }
   async function loadVat() {
     const my = ++vatSeq;
@@ -352,17 +379,17 @@ export function platformBilling() {
     catch (ex) {
       if (ex.code === 'session' || my !== vatSeq) return;
       vatExport.disabled = true;
-      vatBody.replaceChildren(h('div', { class: 'card pad' }, notice('warn', ex.message)));
+      vatBody.replaceChildren(h('div', { class: 'card pad' }, notice('warn', ex.message))); icpBody.replaceChildren(); icpExport.disabled = true;
       return;
     }
     if (my !== vatSeq) return;
-    vatAll = Array.isArray(r.quarters) ? r.quarters : [];
+    vatAll = Array.isArray(r.quarters) ? r.quarters : []; icpAll = Array.isArray(r.icp) ? r.icp : [];
     const keep = vatYear.value, years = [...new Set(vatAll.map((q) => String(q.year)))].sort().reverse();
     vatYear.replaceChildren(h('option', { value: '' }, 'Alle jaren'), ...years.map((y) => h('option', { value: y }, y)));
     vatYear.value = years.includes(keep) ? keep : '';
-    drawVat();
+    drawVat(); drawIcp();
   }
-  vatYear.addEventListener('change', drawVat);
+  vatYear.addEventListener('change', () => { drawVat(); drawIcp(); });
 
   function loadBooks() {
     loadVat();
@@ -383,11 +410,14 @@ export function platformBilling() {
     h('div', { class: 'section-head pb-sub', id: 'pb-btw' }, h('div', null, h('h3', { tabindex: '-1' }, 'Btw per kwartaal'),
       h('p', { class: 'muted' }, 'De facturen voor tegoed op factuurdatum, min de creditnota\'s op hun eigen datum. Servicekosten op verkochte tickets zitten hier niet in.')),
       h('div', { class: 'row wrap pb-vat-tools' }, vatYear, vatExport)),
-    vatBody];
+    vatBody,
+    h('div', { class: 'section-head pb-sub', id: 'pb-icp' }, h('div', null, h('h3', { tabindex: '-1' }, 'Opgaaf ICP'),
+      h('p', { class: 'muted' }, 'De omzet met verlegde btw aan ondernemers in andere EU-landen, per kwartaal en per btw-nummer. Deze bedragen geef je op in de opgaaf ICP. Het jaar hierboven geldt ook voor deze lijst.')), icpExport),
+    icpBody];
   // Korte inhoud bovenaan: springt naar het blok en zet de focus op de kop.
   const jump = (id, label) => h('button', { class: 'pb-jump', type: 'button', onclick: () => { const el = document.getElementById(id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); const t = el.querySelector('h2, h3'); if (t) t.focus({ preventScroll: true }); } }, label);
   const toc = () => h('nav', { class: 'pb-toc', 'aria-label': 'Onderdelen van tegoed afrekenen' }, h('span', { class: 'muted' }, 'Ga naar'),
-    jump('pb-instellingen', 'Instellingen'), jump('pb-op-factuur', 'Bestellingen op factuur'), jump('pb-mollie', 'Betalingen via Mollie'), jump('pb-facturen', 'Alle facturen'), jump('pb-creditnotas', "Creditnota's"), jump('pb-btw', 'Btw per kwartaal'));
+    jump('pb-instellingen', 'Instellingen'), jump('pb-op-factuur', 'Bestellingen op factuur'), jump('pb-mollie', 'Betalingen via Mollie'), jump('pb-facturen', 'Alle facturen'), jump('pb-creditnotas', "Creditnota's"), jump('pb-btw', 'Btw per kwartaal'), jump('pb-icp', 'Opgaaf ICP'));
 
   async function load() {
     loadBooks();

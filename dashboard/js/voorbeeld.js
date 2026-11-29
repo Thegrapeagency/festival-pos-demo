@@ -439,6 +439,11 @@ const soortVan = (d, id) => (d.kinds[id] === 'registratie' ? 'registratie' : 'ti
 const regVan = (d, id) => kopie(d.regs[id] || REG_BASIS);
 const tegoed = (d) => d.credits.ledger.reduce((s, x) => s + x.delta, 0);
 // Creditnota's bij een aankoop en hoeveel er nog terugbetaald kan worden.
+const EU_LANDEN = 'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
+// De btw-regel van een aankoop: Nederland 21%, ander EU-land met btw-nummer verlegd, buiten de EU geen Nederlandse btw.
+const landVan = (x) => String((x.billing || {}).country || 'NL').toUpperCase();
+const btwRegel = (land, nummer) => (land === 'NL' ? 'nl' : EU_LANDEN.includes(land) ? (nummer ? 'reverse' : 'nl') : 'outside_eu');
+const regelVan = (x) => x.vat_mode || 'nl';
 const notasVan = (x) => (Array.isArray(x.credit_notes) ? x.credit_notes : []);
 const terugTeBetalen = (x) => (x.status === 'paid' || x.status === 'invoice' ? Math.max(0, x.credits - notasVan(x).reduce((a, n) => a + n.credits, 0)) : 0);
 const isAanmelding = (o) => o.status === 'paid' || o.reg_cancelled;
@@ -953,7 +958,7 @@ const RPC = {
       const n = notasVan(x), perFactuur = x.status === 'invoice' || !!x.via_invoice, weg = n.reduce((a, y) => a + y.credits, 0);
       return { id: x.id, invoice_no: x.invoice_no, invoice_date: x.created_at, organization: d.org.name, company: (x.billing || {}).company || d.org.name, vat_no: (x.billing || {}).vat_no || '', email: (x.billing || {}).email || d.org.contact_email || '',
         credits: x.credits, amount_cents: x.amount_cents, vat_cents: x.vat_cents, total_cents: x.total_cents, paid_via: perFactuur ? 'invoice' : 'mollie', paid_at: x.paid_at || (perFactuur ? null : x.created_at),
-        state: x.status === 'invoice' ? 'open' : perFactuur && weg >= x.credits ? 'void' : 'paid', credited_cents: n.reduce((a, y) => a + y.total_cents, 0), credited_credits: weg, reminders: x.reminders || 0 };
+        state: x.status === 'invoice' ? 'open' : perFactuur && weg >= x.credits ? 'void' : 'paid', credited_cents: n.reduce((a, y) => a + y.total_cents, 0), credited_credits: weg, reminders: x.reminders || 0, vat_mode: regelVan(x), vat_check: regelVan(x) === 'reverse' ? 'valid' : 'none', country: landVan(x) };
     }).filter((x) => { const k = new Date(x.invoice_date).toLocaleDateString('sv-SE'); return (!van || k >= van) && (!tot || k <= tot); })
       .sort((a, b) => String(b.invoice_date).localeCompare(String(a.invoice_date)));
     const som = (k, l = lijst) => l.reduce((a, x) => a + x[k], 0);
@@ -962,13 +967,17 @@ const RPC = {
   // Btw per kwartaal (platformbeheer): facturen op factuurdatum min creditnota's op hun eigen datum.
   entree_platform_vat(d, p) {
     const kw = {}, vak = (iso) => { const t = new Date(iso), k = `${t.getFullYear()}-${Math.floor(t.getMonth() / 3) + 1}`;
-      return kw[k] || (kw[k] = { year: t.getFullYear(), quarter: Math.floor(t.getMonth() / 3) + 1, invoices: { count: 0, amount_cents: 0, vat_cents: 0 }, credit_notes: { count: 0, amount_cents: 0, vat_cents: 0 } }); };
-    const tel = (o, x) => { o.count += 1; o.amount_cents += x.amount_cents; o.vat_cents += x.vat_cents; };
+      return kw[k] || (kw[k] = { year: t.getFullYear(), quarter: Math.floor(t.getMonth() / 3) + 1, invoices: { count: 0, amount_cents: 0, vat_cents: 0 }, credit_notes: { count: 0, amount_cents: 0, vat_cents: 0 }, nl_amount_cents: 0, reverse_amount_cents: 0, outside_amount_cents: 0 }); };
+    const SOORT = { nl: 'nl_amount_cents', reverse: 'reverse_amount_cents', outside_eu: 'outside_amount_cents' }, icp = {};
+    const tel = (q, deel, x, bron, teken) => { q[deel].count += 1; q[deel].amount_cents += x.amount_cents; q[deel].vat_cents += x.vat_cents; q[SOORT[regelVan(bron)]] += teken * x.amount_cents;
+      if (regelVan(bron) !== 'reverse') return;
+      const k = `${q.year}-${q.quarter}-${(bron.billing || {}).vat_no}`;
+      (icp[k] || (icp[k] = { year: q.year, quarter: q.quarter, country: landVan(bron), vat_no: (bron.billing || {}).vat_no || '', company: (bron.billing || {}).company || d.org.name, amount_cents: 0 })).amount_cents += teken * x.amount_cents; };
     d.credits.purchases.forEach((x) => {
-      if (x.invoice_no && (x.status === 'paid' || x.status === 'invoice')) tel(vak(x.created_at).invoices, x);
-      notasVan(x).forEach((n) => tel(vak(n.created_at).credit_notes, n));
+      if (x.invoice_no && (x.status === 'paid' || x.status === 'invoice')) tel(vak(x.created_at), 'invoices', x, x, 1);
+      notasVan(x).forEach((n) => tel(vak(n.created_at), 'credit_notes', n, x, -1));
     });
-    return { vat_rate: 21, quarters: Object.values(kw).filter((q) => !p.year || q.year === Number(p.year)).sort((a, b) => b.year - a.year || b.quarter - a.quarter)
+    return { vat_rate: 21, icp: Object.values(icp).filter((x) => !p.year || x.year === Number(p.year)).sort((a, b) => b.year - a.year || b.quarter - a.quarter), quarters: Object.values(kw).filter((q) => !p.year || q.year === Number(p.year)).sort((a, b) => b.year - a.year || b.quarter - a.quarter)
       .map((q) => ({ ...q, net_amount_cents: q.invoices.amount_cents - q.credit_notes.amount_cents, net_vat_cents: q.invoices.vat_cents - q.credit_notes.vat_cents })) };
   },
   // Alle creditnota's in een periode (platformbeheer), nieuwste eerst.
@@ -977,7 +986,7 @@ const RPC = {
     const van = dag(p.from), tot = dag(p.to);
     if (Number.isNaN(van) || Number.isNaN(tot)) throw new Fout('bad_date');
     const lijst = d.credits.purchases.flatMap((x) => notasVan(x).map((n) => ({ ...n, organization: d.org.name, invoice_no: x.invoice_no || null, company: (x.billing || {}).company || d.org.name, vat_no: (x.billing || {}).vat_no || '',
-      email: (x.billing || {}).email || d.org.contact_email || '', paid_via: x.via_invoice || x.status === 'invoice' ? 'invoice' : 'mollie' })))
+      email: (x.billing || {}).email || d.org.contact_email || '', paid_via: x.via_invoice || x.status === 'invoice' ? 'invoice' : 'mollie', vat_mode: regelVan(x), country: landVan(x) })))
       .filter((n) => { const k = new Date(n.created_at).toLocaleDateString('sv-SE'); return (!van || k >= van) && (!tot || k <= tot); })
       .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     const som = (k) => lijst.reduce((a, n) => a + n[k], 0);
@@ -1055,11 +1064,13 @@ const FN_WERKT = {
     if (!b) throw new Fout('bad_bundle');
     if (!String(f.company || '').trim() || !String(f.address || '').trim() || !String(f.zip_city || '').trim() || !MAIL_OK.test(String(f.email || ''))) throw new Fout('bad_billing');
     if (d.credits.purchases.some((x) => x.status === 'invoice')) throw new Fout('invoice_open');
-    const nu = iso(Date.now()), btw = Math.round(b.price_cents * 0.21);
-    d.credits.purchases.push({ id: nieuwId('aankoop'), bundle: b.id, credits: b.credits, amount_cents: b.price_cents, vat_cents: btw, total_cents: b.price_cents + btw, status: 'invoice', created_at: nu, invoice_no: null,
-      billing: { company: String(f.company || ''), address: String(f.address || ''), zip_city: String(f.zip_city || ''), vat_no: String(f.vat_no || ''), email: String(f.email || '') } });
+    const land = String(f.country || 'NL').toUpperCase(), nummer = String(f.vat_no || '').toUpperCase().replace(/[\s.]/g, ''), regel = btwRegel(land, nummer);
+    if (regel === 'reverse' && nummer.includes('000')) throw new Fout('bad_vat_no');
+    const nu = iso(Date.now()), btw = regel === 'nl' ? Math.round(b.price_cents * 0.21) : 0;
+    d.credits.purchases.push({ vat_mode: regel, id: nieuwId('aankoop'), bundle: b.id, credits: b.credits, amount_cents: b.price_cents, vat_cents: btw, total_cents: b.price_cents + btw, status: 'invoice', created_at: nu, invoice_no: null,
+      billing: { company: String(f.company || ''), address: String(f.address || ''), zip_city: String(f.zip_city || ''), vat_no: regel === 'reverse' && !nummer.startsWith(land) ? land + nummer : nummer, email: String(f.email || ''), country: land } });
     d.credits.ledger.push({ created_at: nu, delta: b.credits, reason: 'purchase', label: `Bundel van ${b.credits} aanmeldingen` });
-    return { ok: true, mode: 'invoice', credits: b.credits, balance: tegoed(d) };
+    return { ok: true, mode: 'invoice', credits: b.credits, balance: tegoed(d), vat_mode: regel, total_cents: b.price_cents + btw };
   },
   'credits-sync'(d) { return { ok: true, balance: tegoed(d) }; },
   // De enquête versturen: er gaat geen mail de deur uit, maar het moment en het aantal worden wel bijgehouden.
@@ -1088,7 +1099,7 @@ const FN_WERKT = {
     if (!Number.isInteger(n) || n < 1 || n > max) throw new Fout('bad_amount');
     if (x.status === 'invoice' && n !== max) throw new Fout('full_only');
     if (n > tegoed(d)) throw new Fout('credits_used');
-    const nu = iso(Date.now()), bedrag = Math.round(x.amount_cents * n / x.credits), btw = Math.round(bedrag * 0.21);
+    const nu = iso(Date.now()), bedrag = Math.round(x.amount_cents * n / x.credits), btw = regelVan(x) === 'nl' ? Math.round(bedrag * 0.21) : 0;
     const viaMollie = x.status === 'paid' && !x.via_invoice;
     const nota = { id: nieuwId('creditnota'), credit_no: `ACT-${new Date().getFullYear()}-${String(9000 + d.credits.purchases.reduce((a, y) => a + notasVan(y).length, 0) + 1)}`, credits: n, amount_cents: bedrag, vat_cents: btw, total_cents: bedrag + btw,
       reason: String(p.reason || '').trim().slice(0, 200), mollie_refund: viaMollie ? 'ok' : null, created_at: nu };
