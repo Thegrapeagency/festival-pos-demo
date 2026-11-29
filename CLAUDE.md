@@ -2,7 +2,7 @@
 
 Deze repo bevat twee dingen:
 
-1. **Actigate**: self-service ticketplatform van The Grape Agency. Een organisator maakt zelf een account, richt events en tickets in, zet zijn huisstijl erop, plakt een embed-code op zijn eigen site en verkoopt. Mappen: `start/` (landingspagina), `dashboard/`, `t/` (shop, ticketpagina, scanner, ontwerpsysteem), `embed.js`, `entree-config.js`.
+1. **Actigate**: self-service ticketplatform van The Grape Agency. Een organisator maakt zelf een account, richt events en tickets in, zet zijn huisstijl erop, plakt een embed-code op zijn eigen site en verkoopt. Mappen: `start/` (landingspagina), `zakelijk/` (landingspagina zakelijke events), `dashboard/`, `t/` (shop, ticketpagina, scanner, ontwerpsysteem), `embed.js`, `entree-config.js`.
 2. **De oudere festival-POS demo**: `admin/`, `pos/`, `meekijk/`, `index.html`, `shop.html`, `tickets.html`. Gebouwde bestanden die `deploy.sh` vanaf Milans Mac uit een lokale map overschrijft. Niet met de hand aanpassen.
 
 De technische namen heten nog `entree` (functies `entree_*`, edge function `entree`, `window.ENTREE`). Dat is bewust zo gelaten; alleen de zichtbare naam is Actigate.
@@ -28,6 +28,18 @@ Statische HTML, CSS en vanilla JavaScript (ES-modules), geen build-stap, geen pa
 ## Positionering
 
 Actigate presenteert zich als ticketshop die je bouwt door te chatten, niet als klassieke ticketprovider. De assistent staat centraal: het chatvenster op de landingspagina (wat je daar typt gaat via `localStorage` `actigate_start_prompt` mee naar de welkomststap), de welkomststap "Vertel wat je organiseert", de vraagbalk op de startpagina van het dashboard (`askBar` in `home.js`) en het paneel rechts (`assistant.js`, `assistantAsk()`). Vaste boodschap: geen abonnement en geen opstartkosten, de koper betaalt de servicekosten. Beloof niets wat de assistent niet kan (zie de tools in `assistant.ts`).
+
+## Zakelijke events: gasten registreren
+
+Een event is van het soort `tickets` of `registratie` (kolom `events.kind`). Bij registratie verkoopt de organisator niets maar melden gasten zich aan. Een aanmelding is technisch een bestelling met precies één ticket; een registratietype is een tickettype. Daardoor werken scannen, mails, huisstijl en embed ook hier.
+
+- Landingspagina: `zakelijk/` (eigen pagina met rekenhulp). Knoppen gaan naar `dashboard/?soort=zakelijk#/signup` en zetten `localStorage` `actigate_start_kind`.
+- Dashboard: `reg.js` (soort kiezen, instellingen), `guests.js` (gastenlijst, importeren, uitnodigen, mailen, export), `badges.js`, `credits.js` (tegoed, route `#tegoed`). Voorbeeld: `dashboard/?voorbeeld=zakelijk`.
+- Publiek: `t/shop.js` in registratiemodus (ook met persoonlijke link `?u=<token>` en `&afmelden=1`), `t/ticket.js` (aanmelding met QR, agenda, afmelden), `t/gasten.html` (deelnemerslijst: alleen wie wil, nooit e-mailadressen, bericht via mail), `t/badge.js` (badges tekenen en printen: A6, kaart, etiket), `t/scan.js` (zoeken op naam, badge printen, aanmelden aan de deur).
+- Prijs: 25 aanmeldingen gratis per organisatie, daarna één tegoed per aanmelding op een gratis type. Bundels exclusief btw: 25 voor € 23,75, 100 voor € 89, 500 voor € 395, 2000 voor € 1.190. Afmelden geeft het tegoed terug. Betaalde types kosten geen tegoed (gewone servicekosten). Tegoed op: het formulier sluit.
+- Backend: `supabase/migrations/20261129120000_entree_zakelijk.sql` en `supabase/functions/entree/zakelijk.ts` in `Nachtvandewijn-website`. Volledig additief: geen bestaande `entree_*` functie is vervangen. Contract en tests: `supabase/entree-dev/README.md`, `zakelijk-test.mjs`, `e2e-zakelijk.mjs`.
+- Tegoed afrekenen gaat via Mollie zodra `ENTREE_MOLLIE_API_KEY` bij de function staat. Zonder die sleutel wordt op factuur besteld: het tegoed staat er direct, de factuur gaat per mail met een kopie naar `INVOICE_EMAIL` uit `app_config`, en een platformbeheerder boekt hem af met `entree_credits_invoice_paid`.
+- Nog niet gebouwd: aanmeldingen goedkeuren, wachtlijst, sessies of programmaonderdelen kiezen, enquête na afloop, een collega mee aanmelden.
 
 ## Backend in het kort
 

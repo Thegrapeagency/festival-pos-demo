@@ -20,7 +20,8 @@ const TABS = [
 // Een registratie-event (zakelijk) heeft eigen tabbladen. Kortingscodes en bestellingen staan er alleen bij als er een betaald type is.
 function tabsFor() {
   if (!isReg()) return TABS;
-  const paid = S.ev.types.some((t) => t.price_cents > 0);
+  // Een betaald type dat uit staat en nooit besteld is, telt niet mee.
+  const paid = S.ev.types.some((t) => t.price_cents > 0 && (t.active || t.sold > 0));
   return [
     ['overzicht', 'Overzicht', 'chart'], ['gegevens', 'Gegevens', 'calendar'], ['tickets', 'Registratietypes', 'ticket'], ['gasten', 'Gasten', 'users'], ['badges', 'Badges', 'idcard'],
     paid ? ['codes', 'Kortingscodes', 'tag'] : null,
