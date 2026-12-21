@@ -236,7 +236,7 @@ export function viewPayouts() {
 
 // ---------- Platformbeheer: bekijken wat een klant ziet ----------
 // Elke knop opent het echte scherm in een nieuw tabblad, in voorbeeldmodus (zie voorbeeld.js).
-function customerViewCard() {
+export function customerViewCard() {
   const tile = (href, ic, title, text) => h('a', { class: 'vb-link', href, target: '_blank', rel: 'noopener' },
     h('span', { class: 'vb-link-ic' }, icon(ic, 20)), h('span', { class: 'vb-link-text' }, h('strong', null, title), h('small', null, text)), icon('external', 15));
   const group = (label, ...tiles) => h('div', { class: 'vb-group' }, h('p', { class: 'vb-group-label' }, label), h('div', { class: 'vb-links' }, tiles));
@@ -254,18 +254,21 @@ function customerViewCard() {
 }
 
 // ---------- Platformbeheer: wat moet er deze week overgemaakt worden ----------
-export function viewPlatform() {
-  const root = h('div', { class: 'page page-wide' }, spinner('Uitbetalingen laden'));
+// opts.nav: de tabs van platformbeheer (zie platformcockpit.js), bovenaan de pagina.
+// opts.billing === false: zonder het blok Tegoed afrekenen; dat heeft in platformbeheer een eigen tab.
+export function viewPlatform(opts = {}) {
+  const nav = opts.nav || null;
+  const root = h('div', { class: 'page page-wide' }, nav, spinner('Uitbetalingen laden'));
   const view = customerViewCard();
   // Tegoed afrekenen (Mollie-sleutel, facturen) laadt los van de uitbetalingen en blijft staan als die opnieuw laden.
-  const billing = platformBilling();
-  const head = (extra) => [view, h('div', { class: 'page-head' }, h('div', null, h('p', { class: 'eyebrow' }, 'Platformbeheer'), h('h1', null, 'Uitbetalingen'), extra || null))];
+  const billing = opts.billing === false ? null : platformBilling();
+  const head = (extra) => [nav, view, h('div', { class: 'page-head' }, h('div', null, h('p', { class: 'eyebrow' }, 'Platformbeheer'), h('h1', null, 'Uitbetalingen'), extra || null))];
   async function load() {
     let d;
     try { d = await rpc('entree_platform_payouts'); } catch (e) {
       if (e.code === 'session') return;
       put(root, head(), h('div', { class: 'card pad center-card' }, h('h2', null, 'Dit laden lukte niet'), h('p', { class: 'muted' }, e.message),
-        h('div', { class: 'row center' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { put(root, spinner('Uitbetalingen laden')); load(); } }, 'Opnieuw proberen'))), billing);
+        h('div', { class: 'row center' }, h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { put(root, nav, spinner('Uitbetalingen laden')); load(); } }, 'Opnieuw proberen'))), billing);
       return;
     }
     const due = Array.isArray(d.due) ? d.due : [], recent = Array.isArray(d.recent) ? d.recent : [];
