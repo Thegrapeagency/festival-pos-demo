@@ -1,0 +1,78 @@
+<!--
+{
+  "pad": "/hulp/shop-op-je-website-zetten/",
+  "soort": "hulp",
+  "titel": "Ticketshop op je website zetten: embed-code plakken",
+  "kop": "De ticketshop op je website zetten",
+  "beschrijving": "Vind de embed-code van je ticketshop in Actigate, plak hem in WordPress, Wix, Squarespace of Webflow, of deel de losse shoplink. Met controlelijst.",
+  "intro": "Na dit artikel staat je ticketshop op je eigen website of heb je een link en QR-code om te delen, en weet je hoe je controleert of het werkt.",
+  "groep": "Tickets en shop",
+  "volgorde": 4,
+  "datum": "2026-12-21",
+  "verwant": ["/ticketshop-op-je-eigen-website/", "/hulp/testbestelling-en-live-gaan/", "/hulp/trackinglinks/"],
+  "faq": [
+    { "v": "Ik heb de code geplakt, maar ik zie geen shop. Wat is er mis?", "a": "Meestal is de code als tekst geplakt in plaats van als HTML: gebruik een HTML-blok of embed-blok, geen gewoon tekstblok. In Webflow zie je de shop pas na publiceren, niet in de Designer. Controleer ook of beide regels zijn geplakt: de regel met data-entree-shop en de regel met het script." },
+    { "v": "Bezoekers zien dat de verkoop nog niet open is. Hoe kan dat?", "a": "Je shop staat dan nog niet live. De link en de code werken al, maar tot je op Live zetten klikt, zien bezoekers alleen de melding dat de verkoop nog niet gestart is. Zet de verkoop live op het tabblad Overzicht." },
+    { "v": "Kan ik de shop op meer dan één pagina zetten?", "a": "Ja. Plak de code op elke pagina waar je tickets wilt verkopen. Het is steeds dezelfde shop met dezelfde voorraad. Staat het script al ergens op de pagina, dan hoef je het geen tweede keer te plakken." },
+    { "v": "Blijft de koper op mijn website tijdens het bestellen?", "a": "Het kiezen van tickets en het invullen van gegevens gebeurt op je eigen pagina. Voor het betalen gaat de koper naar de betaalpagina en daarna naar zijn ticketpagina bij Actigate. Op die ticketpagina staat een knop terug naar jouw website." }
+  ]
+}
+-->
+<p>Je ticketshop op je website zetten doe je met twee regels code van het tabblad <strong>Op je site</strong>. Heb je geen website, dan gebruik je de losse shoplink of de QR-code van hetzelfde tabblad. Je hebt er geen webbouwer voor nodig, maar je kunt de code ook in één klik doorsturen.</p>
+
+<h2>De losse link delen: zonder website verkopen</h2>
+<ol>
+<li>Open je event en ga naar het tabblad <strong>Op je site</strong>.</li>
+<li>Kopieer onder <strong>Je shoplink</strong> de <strong>Link naar je shop</strong>. Die ziet eruit als <code>https://actigate.nl/t/?e=jouw-event</code>.</li>
+<li>Zet de link in je bio op Instagram, in je nieuwsbrief of in een WhatsApp-bericht.</li>
+<li>Voor posters en flyers download je de QR-code met de knop <strong>PNG</strong> of <strong>SVG</strong>.</li>
+</ol>
+<div class="kader kader-neutraal"><strong>Let op: deel niet de voorbeeldlink</strong><span>Onder de shoplink staat ook een Voorbeeldlink. Zolang je event niet live staat, zijn bestellingen via die link testbestellingen. Deel hem alleen met je team, nooit met kopers.</span></div>
+
+<h2>De embed-code vinden: twee varianten</h2>
+<p>Onder <strong>De shop op je eigen website</strong> staan twee blokken code. Kies er een.</p>
+<h3>Shop in de pagina</h3>
+<p>De tickets staan direct op je pagina, op de plek waar je de code plakt. De shop neemt je huisstijl over, past zich aan de breedte van je pagina aan en regelt zijn hoogte zelf.</p>
+<pre><code>&lt;div data-entree-shop="jouw-event"&gt;&lt;/div&gt;
+&lt;script async src="https://actigate.nl/embed.js"&gt;&lt;/script&gt;</code></pre>
+<h3>Knop die de shop opent</h3>
+<p>Een knop met de tekst Tickets. Bij een klik opent de shop over je pagina heen. De tekst op de knop mag je aanpassen.</p>
+<pre><code>&lt;button data-entree-button="jouw-event"&gt;Tickets&lt;/button&gt;
+&lt;script async src="https://actigate.nl/embed.js"&gt;&lt;/script&gt;</code></pre>
+<p>Typ de code niet over uit dit artikel. Klik in je dashboard op <strong>Kopieer code</strong>, dan staat de naam van jouw event er al in.</p>
+
+<h2>De code plakken in je website</h2>
+<p>De code moet als HTML in je pagina komen, niet als gewone tekst. In je dashboard staan onder <strong>Zo plak je de code</strong> de stappen per websitebouwer:</p>
+<div class="tabel-wrap"><table class="tabel">
+<thead><tr><th>Website</th><th>Waar je de code plakt</th></tr></thead>
+<tbody>
+<tr><th>WordPress</th><td>Voeg in de editor een blok <strong>Aangepaste HTML</strong> toe, plak de code en werk de pagina bij.</td></tr>
+<tr><th>Wix</th><td>Kies <strong>Toevoegen</strong>, dan <strong>Insluiten</strong>, dan <strong>HTML insluiten</strong>. Plak de code en maak het vak hoog genoeg voor de shop.</td></tr>
+<tr><th>Squarespace</th><td>Kies het blok <strong>Code</strong>, plak de code en zet <strong>Bron tonen</strong> uit.</td></tr>
+<tr><th>Webflow</th><td>Sleep een <strong>Embed</strong>-element naar je pagina, plak de code en publiceer. In de Designer zelf zie je de shop nog niet.</td></tr>
+<tr><th>Een andere website</th><td>Plak de code in de HTML van de pagina, op de plek waar de shop moet komen.</td></tr>
+</tbody>
+</table></div>
+<p>De namen van die blokken komen uit de websitebouwers zelf en kunnen daar veranderen. Vind je het blok niet, zoek dan in de hulp van je websitebouwer op "HTML insluiten".</p>
+<div class="kader"><strong>Laat je webbouwer het doen</strong><span>Klik op Stuur dit naar je webbouwer. Er opent een mail met beide codes en de link naar je shop, klaar om te versturen.</span></div>
+
+<h2>Controleren of de shop op je site werkt</h2>
+<ol>
+<li>Open je pagina in een privévenster, zodat je ziet wat een bezoeker ziet.</li>
+<li>Staat je event nog niet live, dan zie je de melding "De verkoop is nog niet gestart". Dat klopt: de code werkt, de verkoop is nog dicht.</li>
+<li>Bekijk de pagina ook op je telefoon. De shop hoort binnen de breedte van je pagina te blijven.</li>
+<li>Zet de verkoop live op het tabblad <strong>Overzicht</strong> en open je pagina opnieuw. Nu staan je tickets erin.</li>
+<li>Zet in het dashboard de schakelaar <strong>Ik heb de shop op mijn site gezet of de link gedeeld</strong> aan. Daarmee vink je de laatste stap van de lijst <strong>Zo ga je live</strong> af.</li>
+</ol>
+<p>Wil je de hele bestelling eerst zelf doorlopen, doe dan vóór het live zetten een testbestelling via de voorbeeldlink. De stappen staan in <a href="/hulp/testbestelling-en-live-gaan/">testbestelling doen en live gaan</a>.</p>
+
+<h2>Handig om te weten</h2>
+<ul>
+<li>De link van je shop verandert niet, ook niet als je de naam van je event aanpast. Een geplakte code blijft dus werken.</li>
+<li>Zet je <code>?code=VROEG10</code> achter het adres van je eigen pagina, dan neemt de ingebedde shop die kortingscode over. Zie <a href="/hulp/kortingscodes/">kortingscodes maken</a>.</li>
+<li>Hetzelfde geldt voor een trackinglink: <code>?via=</code> met de code van je link gaat mee naar de shop. Zie <a href="/hulp/trackinglinks/">trackinglinks</a>.</li>
+<li>Waarom verkopen op je eigen site helpt, staat op de pagina <a href="/ticketshop-op-je-eigen-website/">ticketshop op je eigen website</a>.</li>
+</ul>
+
+<h2>Volgende stap</h2>
+<p>Staat de code op je site, regel dan hoe je betaald wordt. Ga verder met <a href="/hulp/betalingen-en-uitbetaling/">betalingen en uitbetaling</a>.</p>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Betalingen en uitbetaling regelen: Mollie koppelen · Actigate</title>
+<meta name="description" content="Koppel je eigen Mollie-account met een API-sleutel of kies de wekelijkse uitbetaling op je IBAN. Met uitleg over testsleutel, betaalmethoden en servicekosten.">
+<link rel="canonical" href="https://actigate.nl/hulp/betalingen-en-uitbetaling/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Actigate">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:title" content="Betalingen en uitbetaling regelen">
+<meta property="og:description" content="Koppel je eigen Mollie-account met een API-sleutel of kies de wekelijkse uitbetaling op je IBAN. Met uitleg over testsleutel, betaalmethoden en servicekosten.">
+<meta property="og:url" content="https://actigate.nl/hulp/betalingen-en-uitbetaling/">
+<meta property="og:image" content="https://actigate.nl/m/og/hulp--betalingen-en-uitbetaling.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/m/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/m/apple-touch-icon.png">
+<link rel="alternate" type="application/atom+xml" title="Actigate blog" href="/blog/feed.xml">
+<link rel="preload" href="/m/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/m/site.css?v=11b675a4">
+<script>if(/github\.io$/.test(location.hostname))location.replace("https://actigate.nl/hulp/betalingen-en-uitbetaling/");</script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://actigate.nl/"},{"@type":"ListItem","position":2,"name":"Hulp","item":"https://actigate.nl/hulp/"},{"@type":"ListItem","position":3,"name":"Betalingen en uitbetaling regelen","item":"https://actigate.nl/hulp/betalingen-en-uitbetaling/"}]},{"@type":"WebPage","@id":"https://actigate.nl/hulp/betalingen-en-uitbetaling/","url":"https://actigate.nl/hulp/betalingen-en-uitbetaling/","name":"Betalingen en uitbetaling regelen: Mollie koppelen","description":"Koppel je eigen Mollie-account met een API-sleutel of kies de wekelijkse uitbetaling op je IBAN. Met uitleg over testsleutel, betaalmethoden en servicekosten.","inLanguage":"nl-NL","dateModified":"2026-12-21","isPartOf":{"@id":"https://actigate.nl/#website"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Ik krijg de melding dat dit geen Mollie API-sleutel lijkt. Wat doe ik fout?","acceptedAnswer":{"@type":"Answer","text":"Een sleutel van Mollie begint met live_ of test_ en is minstens 25 tekens lang. Meestal is er een stuk niet meegekopieerd of is er iets anders dan de sleutel geplakt. Kopieer de sleutel opnieuw uit het Mollie-dashboard, zonder spaties ervoor of erachter."}},{"@type":"Question","name":"Mollie is gekoppeld, maar kopers kunnen niet afrekenen. Hoe kan dat?","acceptedAnswer":{"@type":"Answer","text":"Dan staan er in je Mollie-account nog geen betaalmethoden aan. Actigate meldt dat na het koppelen. Zet in je Mollie-dashboard minstens iDEAL aan en koppel daarna de sleutel opnieuw om te zien welke methoden gevonden zijn."}},{"@type":"Question","name":"Heb ik een betaalaccount nodig voor een gratis event?","acceptedAnswer":{"@type":"Answer","text":"Nee. Heb je alleen gratis tickets, dan hoef je bij Betalingen niets te kiezen en kun je direct live. Gratis tickets hebben ook geen servicekosten. Voeg je later een betaald ticket toe, dan moet je alsnog een van de twee manieren kiezen."}},{"@type":"Question","name":"Kan ik later wisselen tussen mijn eigen Mollie-account en uitbetaling via Actigate?","acceptedAnswer":{"@type":"Answer","text":"Ja, als de uitbetaling via Actigate voor jou aan staat. Bij Instellingen onder Betalingen kun je overstappen; Actigate vraagt om bevestiging. Let op bij stoppen of ontkoppelen zonder alternatief: events met betaalde tickets gaan dan direct offline tot je weer een betaalmanier hebt gekozen."}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#inhoud">Naar de inhoud</a>
+<header class="kop">
+  <div class="wrap kop-in">
+    <a class="merk" href="/" aria-label="Actigate, naar de homepage"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path fill="#0F5C66" fill-rule="evenodd" d="M7 4H25a3 3 0 0 1 3 3V12.5a3.5 3.5 0 0 0 0 7V25a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V19.5a3.5 3.5 0 0 0 0-7V7a3 3 0 0 1 3-3ZM11 10h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-4.5l-3.5 3v-3H11a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 11 10Z"/></svg><span>Actigate</span></a>
+    <nav class="nav" aria-label="Hoofdmenu"><a href="/functies/">Functies</a><a href="/prijzen/">Prijzen</a><a href="/zakelijk/">Zakelijke events</a><a href="/blog/">Blog</a></nav>
+    <div class="kop-acties">
+      <a class="knop knop-stil" href="/dashboard/#/login">Inloggen</a>
+      <a class="knop knop-donker knop-klein" href="/dashboard/#/signup">Account maken</a>
+      <details class="menu"><summary aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 9h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></summary>
+        <div class="menu-lijst"><a href="/functies/">Functies</a><a href="/prijzen/">Prijzen</a><a href="/zakelijk/">Zakelijke events</a><a href="/blog/">Blog</a><a href="/dashboard/#/login">Inloggen</a></div>
+      </details>
+    </div>
+  </div>
+</header>
+<main id="inhoud">
+<article>
+  <div class="wrap wrap-smal">
+    <nav aria-label="Kruimelpad"><ol class="kruimel"><li><a href="/">Home</a></li><li><a href="/hulp/">Hulp</a></li><li aria-current="page">Betalingen en uitbetaling regelen</li></ol></nav>
+    <header class="pagina-kop"><p class="meta"><span>Hulp</span><span>Bijgewerkt op 21 december 2026</span></p><h1 class="h h1-pagina">Betalingen en uitbetaling regelen</h1><p class="lead">Na dit artikel weet je hoe het ticketgeld bij je komt, heb je Mollie gekoppeld of je IBAN ingevuld en begrijp je wat er met de servicekosten gebeurt.</p></header>
+    <div class="prose">
+<p>Betalingen en uitbetaling regel je één keer voor je hele organisatie, bij <strong>Instellingen</strong> onder <strong>Betalingen</strong>. Zolang daar <strong>Nog niet geregeld</strong> staat, kun je een event met betaalde tickets niet live zetten. Er zijn twee manieren: je eigen Mollie-account, of een wekelijkse uitbetaling via Actigate.</p>
+
+<h2>Welke manier past bij jou</h2>
+<h3>Eigen Mollie-account</h3>
+<ul>
+<li>Je hebt een Mollie-account nodig dat door Mollie is goedgekeurd.</li>
+<li>Het ticketgeld komt rechtstreeks op je Mollie-rekening.</li>
+<li>De servicekosten komen met de rest bij jou binnen. Actigate factureert ze achteraf.</li>
+<li>Mollie rekent je zelf een bedrag per betaling.</li>
+</ul>
+<h3>Laat ons uitbetalen</h3>
+<ul>
+<li>Je hebt alleen een IBAN en de tenaamstelling nodig, geen Mollie-account.</li>
+<li>Kopers betalen aan Actigate, dat je saldo elke week overmaakt.</li>
+<li>De servicekosten zijn er dan al af. Je krijgt er geen factuur voor.</li>
+</ul>
+<div class="kader kader-neutraal"><strong>Let op: de wekelijkse uitbetaling is nog niet voor iedereen beschikbaar</strong><span>Of deze optie voor jou aan staat, zie je in je dashboard bij Instellingen. Staat er Binnenkort beschikbaar, dan verkoop je betaalde tickets tot die tijd met je eigen Mollie-account.</span></div>
+
+<h2>Je eigen Mollie-account koppelen</h2>
+<p>Mollie is een Nederlandse betaalprovider. Je maakt er zelf een account aan; Mollie controleert je bedrijf en je bankrekening voordat je echte betalingen kunt ontvangen.</p>
+<ol>
+<li>Maak een account op <a href="https://www.mollie.com/">mollie.com</a> en rond de verificatie van je bedrijf en bankrekening af.</li>
+<li>Ga in het Mollie-dashboard naar <strong>Developers</strong> en dan <strong>API-keys</strong>. Mollie legt dat uit in <a href="https://help.mollie.com/hc/en-us/articles/360023732273-What-is-an-API-key">wat een API-key is en waar je hem vindt</a> (peildatum december 2026).</li>
+<li>Kopieer de <strong>Live API key</strong>. Die begint met <code>live_</code>.</li>
+<li>Ga in Actigate naar <strong>Instellingen</strong> en zoek onder <strong>Betalingen</strong> het blok <strong>Eigen Mollie-account</strong>. De uitleg <strong>Zo kom je aan je sleutel</strong> staat daar ook.</li>
+<li>Plak de sleutel in het veld <strong>Mollie API-sleutel</strong> en klik op <strong>Koppelen</strong>.</li>
+<li>Je ziet "Gekoppeld in live modus. Gevonden betaalmethoden:" met de methoden die in je Mollie-account aan staan. De status wordt <strong>Eigen Mollie, live</strong>.</li>
+</ol>
+<p>Actigate bewaart de sleutel op de server en toont hem daarna nooit meer terug. Een nieuwe sleutel zet je erin met <strong>Sleutel vervangen</strong>.</p>
+
+<h3>Testsleutel of live-sleutel</h3>
+<p>Mollie geeft je twee sleutels. Met de <strong>Test API key</strong> (begint met <code>test_</code>) doorloop je de betaling zonder dat er geld wordt afgeschreven; zie <a href="https://help.mollie.com/hc/en-us/articles/214041689-How-do-I-test-the-payment-methods-and-webhook-on-my-website">de uitleg van Mollie over testen</a> (peildatum december 2026). Met de <strong>Live API key</strong> ontvang je echte betalingen.</p>
+<p>Koppel je de testsleutel, dan staat er <strong>Eigen Mollie, testmodus</strong> en waarschuwt je dashboard: "Mollie staat in testmodus. Bestellingen worden niet echt betaald. Koppel je Live API key om echt te verkopen."</p>
+<div class="kader kader-neutraal"><strong>Let op: ga niet live met een testsleutel</strong><span>Actigate laat je met een testsleutel wel live zetten. Kopers krijgen dan een bestelling zonder echte betaling en de tickets zijn testtickets, niet geldig voor toegang. Vervang de sleutel dus door je Live API key voordat je je link deelt.</span></div>
+
+<h2>Betaalmethoden: wat de koper kan kiezen</h2>
+<p>Met je eigen Mollie-account bepaal jij de betaalmethoden, in het Mollie-dashboard. Actigate toont wat daar aan staat, bijvoorbeeld iDEAL, creditcard of Bancontact. Wat Mollie per methode rekent, staat op mollie.com en hangt af van jouw afspraak met Mollie.</p>
+
+<h2>Wekelijkse uitbetaling op je IBAN</h2>
+<ol>
+<li>Ga naar <strong>Instellingen</strong> en zoek onder <strong>Betalingen</strong> het blok <strong>Laat ons uitbetalen</strong>.</li>
+<li>Vul je <strong>IBAN</strong> in en de <strong>Tenaamstelling</strong>, precies zoals bij je bank.</li>
+<li>Klik op <strong>Kies wekelijkse uitbetaling</strong>. De status wordt <strong>Uitbetaling via Actigate</strong>.</li>
+</ol>
+<p>Kopers betalen dan aan Actigate. De week sluit op maandag om 00:00: alles wat vóór dat moment betaald is, gaat mee in de uitbetaling van die week. Bovenin je dashboard verschijnt <strong>Uitbetalingen</strong>, met je <strong>Saldo</strong>, de <strong>Eerstvolgende uitbetaling</strong> en <strong>Eerdere uitbetalingen</strong>. Een terugbetaling gaat van je saldo af.</p>
+
+<h2>Servicekosten en de factuur</h2>
+<p>De prijs die je instelt is wat jij per ticket ontvangt. In je shop staat de prijs inclusief € 1,00 servicekosten per persoon. Wat er met die euro gebeurt, hangt af van je betaalmanier.</p>
+<div class="reken"><div class="rij"><span>100 tickets × € 19,50</span><span>€&nbsp;1.950,00</span></div><div class="rij"><span>Servicekosten, 100 × € 1,00</span><span>€&nbsp;100,00</span></div><div class="rij"><span>Kopers betalen samen</span><span>€&nbsp;2.050,00</span></div><div class="rij totaal"><span>Voor jou</span><span>€&nbsp;1.950,00</span></div></div>
+<ul>
+<li><strong>Eigen Mollie-account</strong>: de € 2.050,00 komt bij jou binnen, min wat Mollie per betaling rekent. Actigate stuurt je achteraf een factuur voor de € 100,00 servicekosten. Zet dat bedrag dus opzij.</li>
+<li><strong>Uitbetaling via Actigate</strong>: je krijgt € 1.950,00 overgemaakt. De servicekosten zijn er al af en je krijgt er geen factuur voor.</li>
+</ul>
+<p>Bij elke bestelling staat in je dashboard wat voor jou is en wat servicekosten zijn. Het actuele bedrag aan servicekosten staat bij <strong>Instellingen</strong> onder <strong>Wat kost Actigate</strong> en op <a href="/prijzen/">de prijspagina</a>. De achtergrond lees je in <a href="/blog/servicekosten-tickets-uitgelegd/">servicekosten op tickets uitgelegd</a>.</p>
+
+<h2>Volgende stap</h2>
+<p>Is de betaling geregeld, doe dan een proefbestelling en zet je verkoop open. Dat staat in <a href="/hulp/testbestelling-en-live-gaan/">testbestelling doen en live gaan</a>.</p>
+<div class="cta-blok"><div><b>Probeer het met je eigen event</b><span>Een account is gratis. Je betaalt geen abonnement en geen opstartkosten.</span></div><a class="knop knop-primair" href="/dashboard/#/signup">Maak gratis een account</a></div>
+    </div>
+  </div>
+</article>
+<section class="sectie sectie-lijn" id="vragen">
+  <div class="wrap wrap-smal">
+    <div class="sectie-kop"><h2 class="h h2">Veelgestelde vragen</h2></div>
+    <div class="faq"><details><summary>Ik krijg de melding dat dit geen Mollie API-sleutel lijkt. Wat doe ik fout?</summary><div class="antwoord"><p>Een sleutel van Mollie begint met live_ of test_ en is minstens 25 tekens lang. Meestal is er een stuk niet meegekopieerd of is er iets anders dan de sleutel geplakt. Kopieer de sleutel opnieuw uit het Mollie-dashboard, zonder spaties ervoor of erachter.</p></div></details><details><summary>Mollie is gekoppeld, maar kopers kunnen niet afrekenen. Hoe kan dat?</summary><div class="antwoord"><p>Dan staan er in je Mollie-account nog geen betaalmethoden aan. Actigate meldt dat na het koppelen. Zet in je Mollie-dashboard minstens iDEAL aan en koppel daarna de sleutel opnieuw om te zien welke methoden gevonden zijn.</p></div></details><details><summary>Heb ik een betaalaccount nodig voor een gratis event?</summary><div class="antwoord"><p>Nee. Heb je alleen gratis tickets, dan hoef je bij Betalingen niets te kiezen en kun je direct live. Gratis tickets hebben ook geen servicekosten. Voeg je later een betaald ticket toe, dan moet je alsnog een van de twee manieren kiezen.</p></div></details><details><summary>Kan ik later wisselen tussen mijn eigen Mollie-account en uitbetaling via Actigate?</summary><div class="antwoord"><p>Ja, als de uitbetaling via Actigate voor jou aan staat. Bij Instellingen onder Betalingen kun je overstappen; Actigate vraagt om bevestiging. Let op bij stoppen of ontkoppelen zonder alternatief: events met betaalde tickets gaan dan direct offline tot je weer een betaalmanier hebt gekozen.</p></div></details></div>
+  </div>
+</section>
+<section class="sectie sectie-lijn">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Meer hierover</h2></div>
+    <ul class="kaarten"><li><a class="kaart" href="/prijzen/"><b>Prijzen</b><span>€ 1,00 servicekosten per betaald ticket voor de koper, geen abonnement. Met rekenvoorbeelden van 50 tot 5.000 tickets.</span><span class="meer">Lees verder</span></a></li><li><a class="kaart" href="/hulp/testbestelling-en-live-gaan/"><b>Een testbestelling doen en je ticketshop live zetten</b><span>Bekijk je shop via de voorbeeldlink, doe een testbestelling zonder te betalen, loop de checklist na en zet de verkoop live. Met de meldingen bij problemen.</span><span class="meer">Lees verder</span></a></li><li><a class="kaart" href="/blog/servicekosten-tickets-uitgelegd/"><b>Servicekosten bij tickets uitgelegd</b><span>Wat de ACM zegt over de eerste prijs die een koper ziet, en waar je als organisator op let.</span><span class="meer">Lees verder</span></a></li></ul>
+  </div>
+</section>
+</main>
+<footer class="voet">
+  <div class="wrap">
+    <div class="voet-in">
+      <div class="voet-merk"><a class="merk" href="/"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path fill="#0F5C66" fill-rule="evenodd" d="M7 4H25a3 3 0 0 1 3 3V12.5a3.5 3.5 0 0 0 0 7V25a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V19.5a3.5 3.5 0 0 0 0-7V7a3 3 0 0 1 3-3ZM11 10h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-4.5l-3.5 3v-3H11a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 11 10Z"/></svg><span>Actigate</span></a><p>Bouw je ticketshop door te chatten. Geen abonnement: de koper betaalt € 1,00 servicekosten per betaald ticket.</p></div>
+      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/functies/">Functies</a></li><li><a href="/prijzen/">Prijzen</a></li><li><a href="/ai-assistent/">Assistent</a></li><li><a href="/ticketshop-op-je-eigen-website/">Shop op je eigen site</a></li><li><a href="/tickets-scannen/">Tickets scannen</a></li><li><a href="/vergelijken/">Ticketsystemen vergelijken</a></li></ul></nav>
+      <nav aria-label="Voor"><h2>Voor</h2><ul><li><a href="/tickets-verkopen-festival/">Festivals</a></li><li><a href="/tickets-verkopen-vereniging/">Verenigingen en stichtingen</a></li><li><a href="/tickets-verkopen-feest/">Feesten en clubavonden</a></li><li><a href="/tickets-verkopen-theater-concert/">Theater en concerten</a></li><li><a href="/tickets-verkopen-proeverij-workshop/">Proeverijen en workshops</a></li><li><a href="/zakelijk/">Zakelijke events</a></li></ul></nav>
+      <nav aria-label="Meer"><h2>Meer</h2><ul><li><a href="/blog/">Blog</a></li><li><a href="/hulp/">Hulp</a></li><li><a href="/gratis-ticketsysteem/">Gratis ticketsysteem</a></li><li><a href="/over-ons/">Over ons</a></li></ul></nav>
+      <nav aria-label="Account"><h2>Account</h2><ul><li><a href="/dashboard/#/signup">Account maken</a></li><li><a href="/dashboard/#/login">Inloggen</a></li><li><a href="/voorwaarden/">Voorwaarden</a></li><li><a href="/privacy/">Privacy</a></li></ul></nav>
+    </div>
+    <div class="voet-onder"><span>Actigate is een product van The Grape Agency</span><span>© 2026 The Grape Agency</span></div>
+  </div>
+</footer>
+<script defer src="/m/site.js?v=8364eac5"></script>
+</body>
+</html>

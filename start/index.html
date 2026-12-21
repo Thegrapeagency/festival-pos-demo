@@ -1,186 +1,214 @@
 <!doctype html>
 <html lang="nl">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Bouw je ticketshop door te chatten</title>
-<meta name="description" content="Typ wat je organiseert en je assistent bouwt je ticketshop: event, tickets en huisstijl. Geen abonnement; de koper betaalt de servicekosten per ticket." />
-<meta name="theme-color" content="#0B2E35" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B2E35'/%3E%3Cpath fill='%23EFA36F' fill-rule='evenodd' transform='translate%283.2 3.2%29 scale%28.8%29' d='M7 4H25a3 3 0 0 1 3 3V12.5a3.5 3.5 0 0 0 0 7V25a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V19.5a3.5 3.5 0 0 0 0-7V7a3 3 0 0 1 3-3ZM11 10h10a1.500 1.500 0 0 1 1.500 1.500v6a1.500 1.500 0 0 1-1.500 1.500h-4.500l-3.500 3v-3H11a1.500 1.500 0 0 1-1.500-1.500v-6A1.500 1.500 0 0 1 11 10Z'/%3E%3C/svg%3E" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
-<script src="../t/theme.js"></script>
-<link rel="stylesheet" href="../t/platform.css" />
-<link rel="stylesheet" href="start.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Actigate · Bouw je ticketshop door te chatten</title>
+<meta name="description" content="Tickets verkopen voor je event zonder abonnement. Typ wat je organiseert en je assistent bouwt de ticketshop. De koper betaalt € 1,00 servicekosten per ticket.">
+<link rel="canonical" href="https://actigate.nl/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Actigate">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:title" content="Actigate · Bouw je ticketshop door te chatten">
+<meta property="og:description" content="Tickets verkopen voor je event zonder abonnement. Typ wat je organiseert en je assistent bouwt de ticketshop. De koper betaalt € 1,00 servicekosten per ticket.">
+<meta property="og:url" content="https://actigate.nl/">
+<meta property="og:image" content="https://actigate.nl/m/og/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/m/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/m/apple-touch-icon.png">
+<link rel="alternate" type="application/atom+xml" title="Actigate blog" href="/blog/feed.xml">
+<link rel="preload" href="/m/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/m/site.css?v=11b675a4">
+<script>if(/github\.io$/.test(location.hostname))location.replace("https://actigate.nl/");</script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://actigate.nl/#organisatie","name":"Actigate","url":"https://actigate.nl/","logo":"https://actigate.nl/m/logo.png","parentOrganization":{"@type":"Organization","name":"The Grape Agency","url":"https://www.thegrapeagency.nl/"}},{"@type":"WebSite","@id":"https://actigate.nl/#website","url":"https://actigate.nl/","name":"Actigate","inLanguage":"nl-NL","publisher":{"@id":"https://actigate.nl/#organisatie"}},{"@type":"SoftwareApplication","name":"Actigate","url":"https://actigate.nl/","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"nl-NL","description":"Tickets verkopen voor je event zonder abonnement. Typ wat je organiseert en je assistent bouwt de ticketshop. De koper betaalt € 1,00 servicekosten per ticket.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR","description":"Geen abonnement en geen opstartkosten. De koper betaalt € 1,00 servicekosten per betaald ticket."},"publisher":{"@id":"https://actigate.nl/#organisatie"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Wat kost Actigate?","acceptedAnswer":{"@type":"Answer","text":"Je betaalt geen abonnement en geen opstartkosten. De koper betaalt € 1,00 servicekosten per betaald ticket. Stel je € 19,50 in, dan staat er in je shop € 20,50, inclusief servicekosten. Gratis tickets kosten niets. Het actuele bedrag staat altijd in je dashboard. Zie Prijzen voor rekenvoorbeelden."}},{"@type":"Question","name":"Hoe krijg ik het ticketgeld?","acceptedAnswer":{"@type":"Answer","text":"Je koppelt je eigen Mollie-account: het ticketgeld komt dan rechtstreeks op je eigen rekening en je krijgt voor de servicekosten achteraf een factuur. Of je laat ons uitbetalen: kopers betalen aan het platform en wij maken je saldo elke week over. Of die tweede optie voor jou aan staat, zie je in je dashboard bij Instellingen."}},{"@type":"Question","name":"Kan de shop op mijn eigen website?","acceptedAnswer":{"@type":"Answer","text":"Ja. Je plakt twee regels code op je site en de shop staat erin, in jouw kleuren en met jouw logo. Heb je geen site, dan deel je de link naar je shop."}},{"@type":"Question","name":"Heb ik een app nodig om tickets te scannen?","acceptedAnswer":{"@type":"Answer","text":"Nee. Je maakt in het dashboard een scanlink en opent die op een telefoon. De camera scant de QR-code op het ticket. Je deurmedewerker heeft geen account nodig."}},{"@type":"Question","name":"Kan ik eerst testen voordat ik live ga?","acceptedAnswer":{"@type":"Answer","text":"Ja. Zolang je shop niet live staat, open je hem met een voorbeeldlink. Je bestelt daar een ticket zonder te betalen en ziet precies wat je koper krijgt, inclusief de mail met het ticket."}},{"@type":"Question","name":"Wat doet de assistent, en wat niet?","acceptedAnswer":{"@type":"Answer","text":"De assistent maakt en wijzigt events, tickets, kortingscodes en je huisstijl op basis van wat je typt. Live zetten gebeurt pas als jij het bevestigt. Verwijderen, terugbetalen en betaalinstellingen doe je altijd zelf in het dashboard."}},{"@type":"Question","name":"Is er ook iets voor zakelijke events zonder ticketverkoop?","acceptedAnswer":{"@type":"Answer","text":"Ja. Met gastregistratie nodig je gasten uit, maak je badges en check je in aan de deur. De eerste 25 aanmeldingen per organisatie zijn gratis."}}]}]}</script>
 </head>
 <body>
 <a class="skip" href="#inhoud">Naar de inhoud</a>
-
-<header class="top">
-  <div class="wrap top-in">
-    <a class="top-logo" href="./" data-wordmark aria-label="Naar het begin van de pagina"></a>
-    <nav class="top-nav" aria-label="Op deze pagina">
-      <a href="#zo-werkt-het">Zo werkt het</a>
-      <a href="#wat-je-vraagt">Wat je kunt vragen</a>
-      <a href="#prijs">Prijs</a>
-      <a href="../zakelijk/">Zakelijke events</a>
-    </nav>
-    <div class="top-cta">
-      <span data-theme-toggle></span>
-      <a class="btn btn-quiet" href="../dashboard/#/login">Inloggen</a>
-      <a class="btn btn-primary" href="../dashboard/#/signup">Account maken</a>
+<header class="kop">
+  <div class="wrap kop-in">
+    <a class="merk" href="/" aria-label="Actigate, naar de homepage"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path fill="#0F5C66" fill-rule="evenodd" d="M7 4H25a3 3 0 0 1 3 3V12.5a3.5 3.5 0 0 0 0 7V25a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V19.5a3.5 3.5 0 0 0 0-7V7a3 3 0 0 1 3-3ZM11 10h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-4.5l-3.5 3v-3H11a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 11 10Z"/></svg><span>Actigate</span></a>
+    <nav class="nav" aria-label="Hoofdmenu"><a href="/functies/">Functies</a><a href="/prijzen/">Prijzen</a><a href="/zakelijk/">Zakelijke events</a><a href="/blog/">Blog</a></nav>
+    <div class="kop-acties">
+      <a class="knop knop-stil" href="/dashboard/#/login">Inloggen</a>
+      <a class="knop knop-donker knop-klein" href="/dashboard/#/signup">Account maken</a>
+      <details class="menu"><summary aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 9h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></summary>
+        <div class="menu-lijst"><a href="/functies/">Functies</a><a href="/prijzen/">Prijzen</a><a href="/zakelijk/">Zakelijke events</a><a href="/blog/">Blog</a><a href="/dashboard/#/login">Inloggen</a></div>
+      </details>
     </div>
   </div>
 </header>
-
 <main id="inhoud">
-  <section class="hero">
-    <div class="wrap">
-      <nav class="switch" aria-label="Kies wat je wilt doen">
-        <a href="./" aria-current="page"><b>Tickets verkopen</b><span>Voor publieksevents: een shop, tickets met QR en een scanner.</span></a>
-        <a href="../zakelijk/"><b>Gasten registreren</b><span>Voor zakelijke events: uitnodigen, badges en inchecken.</span></a>
-      </nav>
-    </div>
-    <div class="wrap hero-in">
-      <div class="hero-text">
-        <p class="eyebrow">Ticketverkoop met een assistent</p>
-        <h1>Bouw je ticketshop door te chatten</h1>
-        <p class="lead">Typ wat je organiseert. Je assistent maakt het event, de tickets en de shop in jouw kleuren. Jij betaalt geen abonnement: de servicekosten betaalt de koper.</p>
-        <ul class="hero-facts">
-          <li>Shop klaar in een paar minuten</li>
-          <li>Op je eigen site of als losse link</li>
-          <li>Geen abonnement, geen opstartkosten</li>
-        </ul>
+<section class="hero" id="demo">
+  <div class="wrap hero-in">
+    <div class="hero-tekst">
+      <h1 class="h h1">Bouw je ticketshop door te chatten</h1>
+      <p class="lead">Je typt wat je organiseert, de shop verandert terwijl je kijkt. Geen abonnement: de koper betaalt € 1,00 servicekosten per ticket.</p>
+      <div class="knoppen">
+        <a class="knop knop-primair" href="/dashboard/#/signup">Maak gratis een account</a>
+        <a class="knop" href="/dashboard/?voorbeeld=actief">Bekijk een voorbeeld</a>
       </div>
-      <div class="chat" id="begin">
-        <div class="chat-head"><span><span data-brand-name>Actigate</span> assistent</span><i></i></div>
-        <div class="chat-body" aria-hidden="true">
-          <p class="msg is-me">Zomerfeest op 26 juni in het Stadspark. Tickets € 25, early bird € 19,50 tot 1 mei.</p>
-          <div class="msg is-bot"><p>Je shop staat klaar als concept:</p><ul><li>Zomerfeest, za 26 juni, Stadspark</li><li>Regulier € 25,00</li><li>Early bird € 19,50, tot 1 mei</li></ul></div>
-          <p class="msg is-me">Maak hem donkergroen en voeg code VROEG10 toe voor 10% korting.</p>
-          <div class="msg is-bot"><p>Gedaan. Bekijk het voorbeeld en zet de verkoop live als het klopt.</p></div>
+      <dl class="feiten">
+        <div><dt>Opstartkosten</dt><dd>€ 0</dd></div>
+        <div><dt>Per maand</dt><dd>€ 0</dd></div>
+        <div><dt>Gratis tickets</dt><dd>Kosten niets</dd></div>
+      </dl>
+    </div>
+
+    <div class="demo" data-demo>
+      <div class="demo-chat">
+        <div class="demo-chat-kop"><b>Assistent</b><button type="button" class="demo-reset" data-demo-reset>Opnieuw</button></div>
+        <div class="demo-berichten" data-demo-berichten aria-live="polite">
+          <p class="bel bel-ik">Zomerfeest op 26 juni in het Stadspark. Tickets € 25, early bird € 19,50 tot 1 mei.</p>
+          <p class="bel bel-bot">Je shop staat klaar als concept: Zomerfeest, za 26 juni, Stadspark. Regulier € 25,00 en early bird € 19,50 tot 1 mei.</p>
         </div>
-        <form class="chat-form" id="start-form" novalidate>
-          <label class="sr" for="start-input">Vertel wat je organiseert</label>
-          <textarea id="start-input" rows="2" maxlength="800" placeholder="Vertel wat je organiseert"></textarea>
-          <button class="btn btn-primary" type="submit">Bouw mijn shop</button>
-        </form>
-        <p class="chat-note">Je maakt eerst een gratis account. Daarna gaat je assistent hiermee aan de slag.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="zo-werkt-het">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="eyebrow">Zo werkt het</p>
-        <h2>Van één zin naar een shop die verkoopt</h2>
-      </header>
-      <ol class="cells cells-3">
-        <li><span class="step-n">01</span><h3>Typ wat je organiseert</h3><p>Wat, wanneer, waar en wat een ticket kost. In gewone woorden, zoals je het een collega zou vertellen.</p></li>
-        <li><span class="step-n">02</span><h3>Je assistent bouwt de shop</h3><p>Event, tickets, kortingscodes en kleuren staan er binnen een minuut. Wil je iets anders, dan zeg je dat.</p></li>
-        <li><span class="step-n">03</span><h3>Zet hem online</h3><p>Plak één regel code op je website of deel de link. Kopers krijgen hun tickets met QR-code per mail.</p></li>
-      </ol>
-      <pre class="code" tabindex="0" aria-label="Voorbeeld van de embed-code"><code id="embed-code">&lt;div data-entree-shop="jouw-event"&gt;&lt;/div&gt;
-&lt;script async src="/embed.js"&gt;&lt;/script&gt;</code></pre>
-    </div>
-  </section>
-
-  <section class="section section-tint" id="wat-je-vraagt">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="eyebrow">Wat je kunt vragen</p>
-        <h2>Geen menu's doorzoeken. Gewoon zeggen wat je wilt.</h2>
-      </header>
-      <ul class="cells cells-2 asks">
-        <li><p class="q">Maak een ticket voor de zaterdag van € 75, 700 beschikbaar.</p><p>Het ticket staat er, met prijs en voorraad.</p></li>
-        <li><p class="q">Laat de early birds twee weken langer lopen.</p><p>De verkoopperiode schuift op. Jij hoeft geen datum op te zoeken.</p></li>
-        <li><p class="q">Maak een kortingscode VROEG10 voor 10% korting.</p><p>Met een maximum en een looptijd als je dat erbij zegt.</p></li>
-        <li><p class="q">Zet de kleur van mijn shop op donkergroen.</p><p>Je ziet het resultaat direct in het voorbeeld van je shop.</p></li>
-      </ul>
-      <p class="aside pad-b">Liever klikken? Alles wat de assistent doet, kun je ook zelf in het dashboard. Live zetten gebeurt pas als jij het bevestigt, en verwijderen of terugbetalen doe je altijd zelf.</p>
-    </div>
-  </section>
-
-  <section class="section" id="wat-erin-zit">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="eyebrow">Wat erin zit</p>
-        <h2>Alles voor een avond, een festival of een reeks</h2>
-      </header>
-      <ul class="cells cells-3 feats">
-        <li><h3>Jouw huisstijl</h3><p>Upload je logo of stijlgids. De shop, het ticket en de mail nemen je kleuren en lettertypes over.</p></li>
-        <li><h3>Scanner zonder app</h3><p>Je deurmedewerker opent een scanlink op zijn telefoon. Een account is niet nodig.</p></li>
-        <li><h3>Testbestelling vooraf</h3><p>Bestel in het voorbeeld een ticket zonder te betalen en zie wat je koper krijgt.</p></li>
-        <li><h3>Trackinglinks</h3><p>Zie welke post, mail of pagina kliks en tickets oplevert.</p></li>
-        <li><h3>Duo- en verborgen tickets</h3><p>Eén ticket voor meerdere personen, of tickets die je alleen met een code ziet.</p></li>
-        <li><h3>Bestellingen in de hand</h3><p>Zoeken, exporteren naar Excel, terugbetalen en een ticket overdragen.</p></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="section section-tint" id="zakelijk">
-    <div class="wrap">
-      <div class="duo">
-        <div>
-          <p class="eyebrow">Zakelijke events</p>
-          <h2>Congres of relatiedag: registreer je gasten</h2>
-          <p>Verkoop je geen tickets maar nodig je gasten uit, dan gebruik je <span data-brand-name>Actigate</span> voor de registratie. Van de uitnodiging tot de badge aan de deur, zonder licentie.</p>
-          <p class="from"><b>Eerste 25 aanmeldingen gratis</b>Daarna vanaf € 0,95 per aanmelding, en minder dan € 0,60 bij grote aantallen. Exclusief btw, geen abonnement.</p>
-          <a class="btn btn-line" href="../zakelijk/">Bekijk gastregistratie</a>
-        </div>
-        <ul class="ticks">
-          <li>Aanmeldpagina in je eigen huisstijl, met je eigen vragen</li>
-          <li>Gastenlijst importeren en persoonlijk uitnodigen per mail</li>
-          <li>Badges met naam, bedrijf, functie en QR in drie formaten</li>
-          <li>Inchecken met je telefoon, ook voor gasten zonder aanmelding</li>
-          <li>Deelnemerslijst waarmee gasten elkaar vooraf een bericht sturen</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section-petrol" id="prijs">
-    <div class="wrap">
-      <div class="price">
-        <div>
-          <p class="eyebrow">Prijs</p>
-          <h2>Jij betaalt geen abonnement</h2>
-        </div>
-        <div class="price-main">
-          <p class="price-amount"><span>€ 1,00</span> per betaald ticket, voor de koper</p>
-          <p class="price-sub">De koper betaalt de servicekosten bovenop de ticketprijs. Geen opstartkosten, geen maandbedrag. Gratis tickets kosten niets. Het actuele bedrag staat altijd in je dashboard.</p>
+        <div class="demo-opdrachten" data-demo-opdrachten>
+          <span>Probeer het: klik op een opdracht</span>
+          <button type="button" class="chip" aria-pressed="true">Zomerfeest op 26 juni in het Stadspark. Tickets € 25, early bird € 19,50 tot 1 mei.</button>
+          <button type="button" class="chip" aria-pressed="false">Maak hem donkergroen.</button>
+          <button type="button" class="chip" aria-pressed="false">Voeg code VROEG10 toe voor 10% korting.</button>
+          <button type="button" class="chip" aria-pressed="false">Laat de early birds twee weken langer lopen.</button>
         </div>
       </div>
-      <div class="cells cells-2">
-        <article><h3>Laat ons uitbetalen</h3><p>Kopers betalen aan <span data-brand-name>het platform</span> en wij maken je saldo elke week over. Je vult alleen je IBAN in.</p><p class="note">Of deze optie voor jou aan staat, zie je in je dashboard bij Instellingen.</p></article>
-        <article><h3>Of je eigen Mollie-account</h3><p>Het ticketgeld komt rechtstreeks op je eigen rekening. Voor de servicekosten krijg je achteraf een factuur.</p><p class="note">Mollie rekent zelf een klein bedrag per betaling.</p></article>
+
+      <div class="tel">
+        <div class="tel-rand">
+          <div class="tel-scherm">
+            <div class="shop-kop"><small>Stichting Zomerfeest</small><b>Zomerfeest in het Park</b><span>Za 26 juni 2027 · Stadspark</span></div>
+            <div class="shop-in">
+              <div class="shop-rij"><div><b>Early bird</b><small data-demo-early>Tot 1 mei</small></div><div><span>€ 20,50</span><span class="aantal aantal-aan">2</span></div></div>
+              <div class="shop-rij"><div><b>Regulier</b><small data-demo-regulier>Vanaf 2 mei</small></div><div><span>€ 26,00</span><span class="aantal">0</span></div></div>
+              <div class="shop-code" data-demo-code hidden><span>Code VROEG10 · 10%</span><span>− € 3,90</span></div>
+              <div class="shop-betaal">Afrekenen · <span data-demo-totaal>€ 41,00</span></div>
+              <div class="shop-fee"><span>Prijzen incl. € 1,00 servicekosten per ticket</span></div>
+            </div>
+          </div>
+        </div>
+        <span class="tel-noot">Zo ziet je koper de shop</span>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="section cta">
-    <div class="wrap cta-in">
-      <h2>Zeg wat je organiseert. De rest staat er zo.</h2>
-      <p>Een account is gratis. Je kunt alles inrichten en testen voordat je live gaat.</p>
-      <a class="btn btn-primary btn-lg" href="#begin">Begin met typen</a>
+<section class="sectie-krap">
+  <div class="wrap">
+    <div class="band">
+      <div class="band-tekst"><b>Op je eigen site met twee regels code</b><span>Of deel de link naar je shop. Kopers krijgen een mail met een link naar hun tickets met QR-code.</span></div>
+      <pre class="code" tabindex="0" aria-label="Voorbeeld van de embed-code"><code data-embed-code="zomerfeest">&lt;div data-entree-shop="zomerfeest"&gt;&lt;/div&gt;
+&lt;script async src="https://actigate.nl/embed.js"&gt;&lt;/script&gt;</code></pre>
     </div>
-  </section>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn" id="zo-werkt-het">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Van één zin naar een shop die verkoopt</h2></div>
+    <ol class="stappen">
+      <li><h3>Typ wat je organiseert</h3><p>Wat, wanneer, waar en wat een ticket kost. In gewone woorden, zoals je het een collega zou vertellen.</p></li>
+      <li><h3>Je assistent bouwt de shop</h3><p>Event, tickets, kortingscodes en kleuren staan er binnen een minuut. Wil je iets anders, dan zeg je dat. Liever klikken? Alles kan ook zelf in het dashboard.</p></li>
+      <li><h3>Zet hem online</h3><p>Bestel eerst zelf een testticket. Klopt het, dan zet je de verkoop live en plak je de code op je site of deel je de link.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn" id="functies">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Alles voor een avond, een festival of een reeks</h2></div>
+    <ul class="rijen">
+      <li><b>Jouw huisstijl</b><span>Shop, ticket en mail nemen je logo, kleuren en lettertypes over.</span></li>
+      <li><b>Scanner zonder app</b><span>Je deurmedewerker opent een scanlink op de telefoon.</span></li>
+      <li><b>Testbestelling vooraf</b><span>Bestel in het voorbeeld zonder te betalen en zie wat je koper krijgt.</span></li>
+      <li><b>Trackinglinks</b><span>Zie welke post, mail of pagina tickets oplevert.</span></li>
+      <li><b>Duo- en verborgen tickets</b><span>Eén ticket voor meer personen, of tickets die je alleen met een code ziet.</span></li>
+      <li><b>Bestellingen in de hand</b><span>Zoeken, exporteren naar Excel, terugbetalen en overdragen.</span></li>
+    </ul>
+    <p class="knoppen"><a class="knop" href="/functies/">Bekijk alle functies</a></p>
+  </div>
+</section>
+
+<section class="sectie sectie-vlak" id="voor-wie">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Voor het event dat jij organiseert</h2><p class="muted">Van een proeverij met veertig stoelen tot een festivalweekend met dagkaarten.</p></div>
+    <ul class="kaarten">
+      <li><a class="kaart" href="/tickets-verkopen-festival/"><b>Festivals</b><span>Dagkaarten, weekendkaarten en early birds, met een scanner per ingang.</span><span class="meer">Lees verder</span></a></li>
+      <li><a class="kaart" href="/tickets-verkopen-vereniging/"><b>Verenigingen en stichtingen</b><span>Kaartverkoop voor je jubileum, toernooi of benefiet zonder vaste kosten.</span><span class="meer">Lees verder</span></a></li>
+      <li><a class="kaart" href="/tickets-verkopen-feest/"><b>Feesten en clubavonden</b><span>Een shop per editie, kortingscodes voor je promotors en een snelle deur.</span><span class="meer">Lees verder</span></a></li>
+      <li><a class="kaart" href="/tickets-verkopen-theater-concert/"><b>Theater en concerten</b><span>Meer voorstellingen, vaste prijzen en een gastenlijst naast de verkoop.</span><span class="meer">Lees verder</span></a></li>
+      <li><a class="kaart" href="/tickets-verkopen-proeverij-workshop/"><b>Proeverijen en workshops</b><span>Kleine aantallen, duotickets en een vraag naar dieetwensen bij de bestelling.</span><span class="meer">Lees verder</span></a></li>
+      <li><a class="kaart" href="/zakelijk/"><b>Zakelijke events</b><span>Gasten uitnodigen, badges printen en inchecken, zonder licentie.</span><span class="meer">Lees verder</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sectie" id="zakelijk">
+  <div class="wrap duo">
+    <div class="duo-tekst">
+      <h2 class="h h2">Congres of relatiedag: registreer je gasten</h2>
+      <p class="muted">Verkoop je geen tickets maar nodig je gasten uit, dan gebruik je Actigate voor de registratie. Van de uitnodiging tot de badge aan de deur. De eerste 25 aanmeldingen zijn gratis, daarna koop je tegoed per aanmelding.</p>
+      <div class="knoppen"><a class="knop" href="/zakelijk/">Bekijk gastregistratie</a></div>
+    </div>
+    <ul class="vinkjes">
+      <li>Aanmeldpagina in je eigen huisstijl, met je eigen vragen</li>
+      <li>Gastenlijst importeren en persoonlijk uitnodigen per mail</li>
+      <li>Badges met naam, bedrijf, functie en QR in drie formaten</li>
+      <li>Inchecken met je telefoon, ook voor gasten zonder aanmelding</li>
+      <li>Programma met sessies en een enquête na afloop</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn" id="prijs">
+  <div class="wrap">
+    <div class="prijs">
+      <div class="prijs-tekst">
+        <h2 class="h h2">€ 1,00 per betaald ticket, betaald door de koper</h2>
+        <p>Geen abonnement, geen opstartkosten en gratis tickets kosten niets. Gemaakt door The Grape Agency, het team achter de eigen kaartverkoop van Nacht van de Wijn.</p>
+      </div>
+      <div class="knoppen"><a class="knop knop-primair" href="/dashboard/#/signup">Maak gratis een account</a><a class="knop" href="/prijzen/">Alles over de prijs</a></div>
+    </div>
+    <div class="opties">
+      <article class="optie"><h3>Je eigen Mollie-account</h3><p>Het ticketgeld komt rechtstreeks op je eigen rekening. Voor de servicekosten krijg je achteraf een factuur.</p><p class="noot">Mollie rekent zelf een klein bedrag per betaling.</p></article>
+      <article class="optie"><h3>Of laat ons uitbetalen</h3><p>Kopers betalen aan Actigate en wij maken je saldo elke week over. Je vult alleen je IBAN in.</p><p class="noot">Of deze optie voor jou aan staat, zie je in je dashboard bij Instellingen.</p></article>
+    </div>
+  </div>
+</section>
+<section class="sectie sectie-lijn" id="vragen">
+  <div class="wrap wrap-midden">
+    <div class="sectie-kop"><h2 class="h h2">Veelgestelde vragen</h2></div>
+    <div class="faq"><details><summary>Wat kost Actigate?</summary><div class="antwoord"><p>Je betaalt geen abonnement en geen opstartkosten. De koper betaalt € 1,00 servicekosten per betaald ticket. Stel je € 19,50 in, dan staat er in je shop € 20,50, inclusief servicekosten. Gratis tickets kosten niets. Het actuele bedrag staat altijd in je dashboard. Zie <a href="/prijzen/">Prijzen</a> voor rekenvoorbeelden.</p></div></details><details><summary>Hoe krijg ik het ticketgeld?</summary><div class="antwoord"><p>Je koppelt je eigen Mollie-account: het ticketgeld komt dan rechtstreeks op je eigen rekening en je krijgt voor de servicekosten achteraf een factuur. Of je laat ons uitbetalen: kopers betalen aan het platform en wij maken je saldo elke week over. Of die tweede optie voor jou aan staat, zie je in je dashboard bij Instellingen.</p></div></details><details><summary>Kan de shop op mijn eigen website?</summary><div class="antwoord"><p>Ja. Je plakt twee regels code op je site en de shop staat erin, in jouw kleuren en met jouw logo. Heb je geen site, dan deel je de link naar je shop.</p></div></details><details><summary>Heb ik een app nodig om tickets te scannen?</summary><div class="antwoord"><p>Nee. Je maakt in het dashboard een scanlink en opent die op een telefoon. De camera scant de QR-code op het ticket. Je deurmedewerker heeft geen account nodig.</p></div></details><details><summary>Kan ik eerst testen voordat ik live ga?</summary><div class="antwoord"><p>Ja. Zolang je shop niet live staat, open je hem met een voorbeeldlink. Je bestelt daar een ticket zonder te betalen en ziet precies wat je koper krijgt, inclusief de mail met het ticket.</p></div></details><details><summary>Wat doet de assistent, en wat niet?</summary><div class="antwoord"><p>De assistent maakt en wijzigt events, tickets, kortingscodes en je huisstijl op basis van wat je typt. Live zetten gebeurt pas als jij het bevestigt. Verwijderen, terugbetalen en betaalinstellingen doe je altijd zelf in het dashboard.</p></div></details><details><summary>Is er ook iets voor zakelijke events zonder ticketverkoop?</summary><div class="antwoord"><p>Ja. Met <a href="/zakelijk/">gastregistratie</a> nodig je gasten uit, maak je badges en check je in aan de deur. De eerste 25 aanmeldingen per organisatie zijn gratis.</p></div></details></div>
+  </div>
+</section>
+
+<section class="sectie">
+  <div class="wrap">
+    <div class="slot">
+      <div class="slot-tekst"><h2 class="h h2">Vertel wat je organiseert</h2><p>Een account is gratis. Je richt alles in en test het voordat je live gaat.</p></div>
+      <form class="slot-form" data-start-form novalidate>
+        <label class="sr" for="start-input">Vertel wat je organiseert</label>
+        <textarea id="start-input" rows="3" maxlength="800" placeholder="Bijvoorbeeld: Zomerfeest op 26 juni in het Stadspark. Tickets € 25, early bird € 19,50 tot 1 mei."></textarea>
+        <div class="onder"><small>Je maakt eerst een gratis account. Daarna gaat je assistent hiermee aan de slag.</small><button class="knop knop-primair" type="submit">Bouw mijn shop</button></div>
+      </form>
+    </div>
+  </div>
+</section>
 </main>
-
-<footer class="foot">
-  <div class="wrap foot-in">
-    <span data-wordmark></span>
-    <p><span data-brand-name>Dit platform</span> is een product van The Grape Agency.</p>
-    <nav aria-label="Meer"><a href="../zakelijk/">Zakelijke events</a><a href="../dashboard/#/login">Inloggen</a><a href="../dashboard/#/signup">Account maken</a></nav>
+<footer class="voet">
+  <div class="wrap">
+    <div class="voet-in">
+      <div class="voet-merk"><a class="merk" href="/"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path fill="#0F5C66" fill-rule="evenodd" d="M7 4H25a3 3 0 0 1 3 3V12.5a3.5 3.5 0 0 0 0 7V25a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V19.5a3.5 3.5 0 0 0 0-7V7a3 3 0 0 1 3-3ZM11 10h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-4.5l-3.5 3v-3H11a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 11 10Z"/></svg><span>Actigate</span></a><p>Bouw je ticketshop door te chatten. Geen abonnement: de koper betaalt € 1,00 servicekosten per betaald ticket.</p></div>
+      <nav aria-label="Product"><h2>Product</h2><ul><li><a href="/functies/">Functies</a></li><li><a href="/prijzen/">Prijzen</a></li><li><a href="/ai-assistent/">Assistent</a></li><li><a href="/ticketshop-op-je-eigen-website/">Shop op je eigen site</a></li><li><a href="/tickets-scannen/">Tickets scannen</a></li><li><a href="/vergelijken/">Ticketsystemen vergelijken</a></li></ul></nav>
+      <nav aria-label="Voor"><h2>Voor</h2><ul><li><a href="/tickets-verkopen-festival/">Festivals</a></li><li><a href="/tickets-verkopen-vereniging/">Verenigingen en stichtingen</a></li><li><a href="/tickets-verkopen-feest/">Feesten en clubavonden</a></li><li><a href="/tickets-verkopen-theater-concert/">Theater en concerten</a></li><li><a href="/tickets-verkopen-proeverij-workshop/">Proeverijen en workshops</a></li><li><a href="/zakelijk/">Zakelijke events</a></li></ul></nav>
+      <nav aria-label="Meer"><h2>Meer</h2><ul><li><a href="/blog/">Blog</a></li><li><a href="/hulp/">Hulp</a></li><li><a href="/gratis-ticketsysteem/">Gratis ticketsysteem</a></li><li><a href="/over-ons/">Over ons</a></li></ul></nav>
+      <nav aria-label="Account"><h2>Account</h2><ul><li><a href="/dashboard/#/signup">Account maken</a></li><li><a href="/dashboard/#/login">Inloggen</a></li><li><a href="/voorwaarden/">Voorwaarden</a></li><li><a href="/privacy/">Privacy</a></li></ul></nav>
+    </div>
+    <div class="voet-onder"><span>Actigate is een product van The Grape Agency</span><span>© 2026 The Grape Agency</span></div>
   </div>
 </footer>
-
-<script src="../entree-config.js"></script>
-<script src="../t/platform.js"></script>
-<script src="start.js"></script>
+<script defer src="/m/site.js?v=8364eac5"></script>
 </body>
 </html>

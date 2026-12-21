@@ -1,0 +1,249 @@
+<!--
+{
+  "pad": "/zakelijk/",
+  "soort": "vrij",
+  "zakelijk": true,
+  "slot": false,
+  "titel": "Gastenregistratie evenement: uitnodigen, badges, inchecken",
+  "kop": "Gastenregistratie voor je zakelijke evenement",
+  "kruimel": "Zakelijke events",
+  "kaart": "Zakelijke events: gasten registreren",
+  "kaarttekst": "Aanmeldformulier in je huisstijl, uitnodigen per mail, badges printen en inchecken met je telefoon. De eerste 25 aanmeldingen zijn gratis.",
+  "beschrijving": "Gastenregistratie voor je evenement: aanmeldformulier in je huisstijl, uitnodigen per mail, badges printen en inchecken met een telefoon. Eerste 25 gratis.",
+  "datum": "2026-12-21",
+  "faqkop": "Veelgestelde vragen over gastenregistratie",
+  "faq": [
+    { "v": "Wat kost gastenregistratie bij Actigate?", "a": "De eerste 25 aanmeldingen per organisatie zijn gratis. Daarna kost elke aanmelding op een gratis registratietype één tegoed. Tegoed koop je in bundels: 25 voor € 23,75, 100 voor € 89, 500 voor € 395 of 2.000 voor € 1.190, exclusief btw. Er is geen licentie, geen abonnement en geen opstartbedrag." },
+    { "v": "Wat gebeurt er als mijn tegoed op is?", "a": "Dan sluit het aanmeldformulier en kan niemand zich aanmelden tot je tegoed bijkoopt. Daarna gaat het formulier direct weer open. Je krijgt een mail als je nog 10 aanmeldingen over hebt, en het dashboard waarschuwt je vanaf dat moment ook. Wie al is aangemeld, blijft aangemeld." },
+    { "v": "Kan ik mijn gastenlijst uit Excel importeren?", "a": "Ja. Je kopieert de cellen uit Excel of Google Sheets en plakt ze in het dashboard, of je kiest een CSV-bestand van hoogstens 2 MB. De kolommen zijn naam, e-mail, bedrijf en functie. Een Excel-bestand zelf (.xlsx) lees je niet in: sla het eerst op als CSV. Hoe dat precies gaat, lees je in <a href=\"/hulp/gasten-uitnodigen-zakelijk-event/\">gasten uitnodigen voor een zakelijk event</a>." },
+    { "v": "Welke printer heb ik nodig voor de badges?", "a": "Dat hangt af van het formaat. A6 (105 × 148 mm) en kaartformaat (86 × 54 mm) print je op een printer die dat papierformaat aankan; in het printvenster kies je het formaat en zet je de marges op geen. Het etiket (100 × 62 mm) is bedoeld voor een labelprinter en is daarom zwart-wit. Elke badge komt op een eigen pagina." },
+    { "v": "Moeten mijn collega's aan de deur een app installeren?", "a": "Nee. Je maakt in het dashboard een scanlink en stuurt die naar je collega. De link opent de scanner in de browser van een telefoon of laptop, zonder account. Daarmee scant je collega de QR-code, zoekt hij een gast op naam en meldt hij iemand aan die niet op de lijst staat. De scanner heeft wel internet nodig." },
+    { "v": "Kan ik deelname laten betalen?", "a": "Ja. Je geeft een registratietype een prijs. De gast betaalt dan via Mollie en ziet op de aanmeldpagina de prijs inclusief € 1,00 servicekosten. Een betaald type kost je geen tegoed. Goedkeuren, de wachtlijst en collega's mee aanmelden werken alleen bij gratis types." }
+  ],
+  "verwant": ["/hulp/gasten-uitnodigen-zakelijk-event/", "/hulp/badges-en-inchecken/", "/blog/gastenlijst-zakelijk-event/", "/blog/naambadges-evenement/"]
+}
+-->
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-tekst">
+      <p class="label">Voor congressen, relatiedagen, openingen en kennissessies</p>
+      <h1 class="h h1-pagina">Gastenregistratie voor je zakelijke evenement</h1>
+      <p class="lead">Je nodigt uit, gasten melden zich aan en je collega checkt in met een telefoon. Geen licentie en geen abonnement: de eerste 25 aanmeldingen zijn gratis, daarna betaal je per aanmelding.</p>
+      <div class="knoppen">
+        <a class="knop knop-primair" href="/dashboard/?soort=zakelijk#/signup">Maak gratis een account</a>
+        <a class="knop" href="/dashboard/?voorbeeld=zakelijk">Bekijk het met voorbeeldgasten</a>
+      </div>
+      <dl class="feiten">
+        <div><dt>Eerste 25 aanmeldingen</dt><dd>Gratis</dd></div>
+        <div><dt>Daarna, per aanmelding excl. btw</dt><dd>€ 0,60 tot € 0,95</dd></div>
+        <div><dt>Licentie of abonnement</dt><dd>Geen</dd></div>
+      </dl>
+    </div>
+
+    <figure class="zk-toon">
+      <figcaption class="sr">Voorbeeld van een badge met naam, bedrijf, functie en QR-code, en van de scanner waarmee een collega gasten incheckt op zijn telefoon.</figcaption>
+      <div class="zk-kolom" aria-hidden="true">
+        <div class="zk-badge" data-formaat="a6">
+          <span class="zk-badge-gat"></span>
+          <span class="zk-badge-event">Relatiedag 2027</span>
+          <div class="zk-badge-midden">
+            <div class="zk-badge-wie"><span class="zk-badge-voor">Sanne</span><span class="zk-badge-achter">de Wit</span><span class="zk-badge-bedrijf">Bouwgroep Veldhuis</span><span class="zk-badge-functie">Projectdirecteur</span></div>
+            <svg class="zk-qr" viewBox="0 0 21 21" aria-hidden="true"><path id="zk-qr-pad" fill="currentColor" d="M0 0h7v1h-7zM10 0h2v1h-2zM14 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h1v1h-1zM14 2h1v1h-1zM16 2h3v1h-3zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h3v1h-3zM14 3h1v1h-1zM16 3h3v1h-3zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM11 4h2v1h-2zM14 4h1v1h-1zM16 4h3v1h-3zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h7v1h-7zM8 7h1v1h-1zM11 7h2v1h-2zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h3v1h-3zM12 8h3v1h-3zM17 8h3v1h-3zM0 9h2v1h-2zM5 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM12 9h2v1h-2zM16 9h2v1h-2zM20 9h1v1h-1zM0 10h9v1h-9zM10 10h2v1h-2zM17 10h1v1h-1zM19 10h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM7 11h2v1h-2zM13 11h1v1h-1zM15 11h1v1h-1zM17 11h2v1h-2zM20 11h1v1h-1zM3 12h1v1h-1zM6 12h2v1h-2zM9 12h2v1h-2zM13 12h2v1h-2zM16 12h3v1h-3zM20 12h1v1h-1zM8 13h2v1h-2zM12 13h2v1h-2zM17 13h1v1h-1zM19 13h1v1h-1zM0 14h7v1h-7zM10 14h1v1h-1zM12 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM14 15h5v1h-5zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM9 16h1v1h-1zM12 16h3v1h-3zM17 16h4v1h-4zM0 17h1v1h-1zM2 17h3v1h-3zM6 17h1v1h-1zM11 17h1v1h-1zM18 17h1v1h-1zM0 18h1v1h-1zM2 18h3v1h-3zM6 18h1v1h-1zM11 18h2v1h-2zM14 18h1v1h-1zM16 18h2v1h-2zM19 18h2v1h-2zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h2v1h-2zM16 19h3v1h-3zM0 20h7v1h-7zM8 20h1v1h-1zM12 20h4v1h-4zM18 20h2v1h-2z"/></svg>
+          </div>
+          <span class="zk-badge-balk">Spreker</span>
+        </div>
+        <span class="zk-bijschrift">De badge, hier op A6</span>
+      </div>
+      <div class="tel" aria-hidden="true">
+        <div class="tel-rand">
+          <div class="tel-scherm zk-scan">
+            <div class="zk-scan-kop"><div><b>Relatiedag 2027</b><small>Balie 1</small></div><div class="zk-scan-teller"><b>128 van 240</b><small>binnen</small></div></div>
+            <div class="zk-scan-uitslag"><small>Ingecheckt</small><b>Sanne de Wit</b><span>Projectdirecteur · Bouwgroep Veldhuis</span></div>
+            <div class="zk-scan-badge"><b>Sanne de Wit</b><span class="zk-scan-knop">Print badge</span></div>
+            <div class="zk-scan-tabs"><span>Scannen</span><span class="is-aan">Zoek op naam</span><span>Nieuwe gast</span></div>
+            <div class="zk-scan-zoek">ho</div>
+            <ul class="zk-scan-lijst">
+              <li><span><b>Daan Hofstra</b><small>Adviseur · Hofstra &amp; Co</small></span><span class="zk-pil zk-pil-amber">Al binnen</span></li>
+              <li><span><b>Lotte Vermeer</b><small>Redacteur · Hofman Media</small></span><span class="zk-pil zk-pil-groen">Inchecken</span></li>
+            </ul>
+          </div>
+        </div>
+        <span class="tel-noot">Zo checkt je collega in, zonder app</span>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn" id="zo-werkt-het">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Van aanmeldformulier tot badge in zes stappen</h2><p class="muted">Eén systeem voor de registratie van je zakelijke event: het aanmeldformulier, de gastenlijst, de mails, de badges en de deur.</p></div>
+    <ol class="stappen">
+      <li><h3>Richt je aanmeldformulier in</h3><p>In je eigen huisstijl, als losse link of ingebed op je eigen site. Je kiest of je bedrijf en functie vraagt, stelt je eigen vragen en maakt registratietypes zoals Deelnemer, Spreker en Pers, met of zonder maximum. Aanmelden kan tot het moment dat jij kiest.</p></li>
+      <li><h3>Zet je gastenlijst erin</h3><p>Plak de rijen uit Excel of Google Sheets, of kies een CSV-bestand. Voor je importeert, zie je welke regels kloppen en welke worden overgeslagen, bijvoorbeeld door een dubbel of fout e-mailadres.</p></li>
+      <li><h3>Nodig persoonlijk uit</h3><p>Elke gast krijgt een mail met een eigen link en twee knoppen: aanmelden of laten weten dat hij niet kan. Wie niet reageert, stuur je een herinnering. Aangemelde gasten bereik je later met één bericht.</p></li>
+      <li><h3>De gast krijgt zijn bevestiging</h3><p>Een mail met een link naar zijn aanmelding met QR-code, en een agendabestand om het event in zijn agenda te zetten. Kan iemand toch niet komen, dan meldt hij zichzelf af. Jij hoeft de lijst niet bij te werken en krijgt het tegoed terug.</p></li>
+      <li><h3>Print de badges</h3><p>Met naam, bedrijf, functie, registratietype en QR-code, in A6, kaartformaat of als etiket. Print alles vooraf, alleen wat nog niet geprint is, of per stuk bij aankomst.</p></li>
+      <li><h3>Check in aan de deur</h3><p>Je collega opent een scanlink op zijn telefoon. Hij scant de QR-code of zoekt op naam, en meldt ter plekke aan wie niet op de lijst staat. Bovenin staat hoeveel gasten binnen zijn.</p></li>
+    </ol>
+    <p class="knoppen"><a class="knop" href="/hulp/gasten-uitnodigen-zakelijk-event/">Lees de stappen in het dashboard</a></p>
+  </div>
+</section>
+
+<section class="sectie sectie-vlak" id="gastenlijst">
+  <div class="wrap duo zk-duo-breed">
+    <div class="duo-tekst">
+      <h2 class="h h2">Eén gastenlijst voor genodigden en aanmeldingen</h2>
+      <p class="muted">Wie je hebt uitgenodigd en wie zich via de algemene link heeft aangemeld, staan in dezelfde lijst. Bij elke gast zie je de status en het laatste wat er gebeurde: uitgenodigd, herinnerd, aangemeld of ingecheckt.</p>
+      <ul class="vinkjes">
+        <li>Zoeken op naam, e-mail of bedrijf en filteren op status</li>
+        <li>Aanmeldingen eerst goedkeuren, als je zelf wilt bepalen wie komt</li>
+        <li>Een wachtlijst die vanzelf doorschuift als een gast zich afmeldt</li>
+        <li>Een gast direct aanmelden, zonder dat hij het formulier invult</li>
+        <li>Alles exporteren als CSV-bestand, met de antwoorden op je vragen</li>
+      </ul>
+      <p class="muted">Hoe je de dagen voor je event verdeelt, staat in het artikel <a href="/blog/gastenlijst-zakelijk-event/">van gastenlijst tot volle zaal</a>.</p>
+    </div>
+    <div class="zk-kolom">
+      <figure class="zk-lijst">
+        <figcaption class="sr">Voorbeeld van de gastenlijst in het dashboard, met tellers, filters en per gast een status.</figcaption>
+        <div aria-hidden="true">
+          <div class="zk-lijst-kop"><b>Gasten</b><span>Relatiedag 2027</span></div>
+          <ul class="zk-tellers">
+            <li><b>260</b><span>Op de lijst</span></li>
+            <li><b>252</b><span>Uitgenodigd</span></li>
+            <li><b>187</b><span>Aangemeld</span></li>
+            <li><b>0</b><span>Ingecheckt</span></li>
+            <li><b>41</b><span>Geen reactie</span></li>
+            <li><b>24</b><span>Afgemeld</span></li>
+          </ul>
+          <div class="zk-filters"><span class="is-aan">Alle</span><span>Aangemeld</span><span>Uitgenodigd</span><span>Nog niet uitgenodigd</span><span>Wachtlijst</span></div>
+          <ul class="zk-gasten">
+            <li><span>Naam</span><span>Bedrijf</span><span>Type</span><span>Status</span></li>
+            <li><span><b>Sanne de Wit</b><small>sanne@bouwgroepveldhuis.example</small></span><span>Bouwgroep Veldhuis</span><span>Spreker</span><span class="zk-pil zk-pil-blauw">Aangemeld</span></li>
+            <li><span><b>Karim Bouzid</b><small>karim@stadswerfoost.example</small></span><span>Stadswerf Oost</span><span>Deelnemer</span><span class="zk-pil zk-pil-blauw">Aangemeld</span></li>
+            <li><span><b>Lotte Vermeer</b><small>lotte@hofmanmedia.example</small></span><span>Hofman Media</span><span>Pers</span><span class="zk-pil zk-pil-amber">Wacht op goedkeuring</span></li>
+            <li><span><b>Daan Hofstra</b><small>daan@hofstra-co.example</small></span><span>Hofstra &amp; Co</span><span></span><span class="zk-pil zk-pil-amber">Uitgenodigd</span></li>
+            <li><span><b>Noor van Leeuwen</b><small>noor@atelierrond.example</small></span><span>Atelier Rond</span><span>Deelnemer</span><span class="zk-pil zk-pil-paars">Wachtlijst</span></li>
+            <li><span><b>Ruben Achterberg</b><small>ruben@sloopwerkenzuid.example</small></span><span>Sloopwerken Zuid</span><span></span><span class="zk-pil">Afgemeld</span></li>
+          </ul>
+        </div>
+      </figure>
+      <span class="zk-bijschrift">De gastenlijst in het dashboard, hier met verzonnen gasten</span>
+    </div>
+  </div>
+</section>
+
+<section class="sectie" id="badges">
+  <div class="wrap">
+    <div class="zk-badgedemo" data-badge-demo>
+      <div class="zk-badgedemo-tekst">
+        <div class="duo-tekst">
+          <h2 class="h h2">Badges in drie formaten, met een kleur per type</h2>
+          <p class="muted">De badge neemt je logo en lettertypes over. De balk onderaan krijgt je huisstijlkleur of een vaste kleur per registratietype, zodat je aan de deur ziet wie spreker of pers is. De voornaam staat het grootst en te lange namen worden vanzelf kleiner gezet: er wordt niets afgekapt. Klik op een formaat en een type om het verschil te zien.</p>
+        </div>
+        <div class="zk-keuze">
+          <span id="zk-formaat-label">Formaat</span>
+          <div role="group" aria-labelledby="zk-formaat-label">
+            <button type="button" class="chip" aria-pressed="true" data-badge-formaat="a6" data-maat="A6 staand, 105 × 148 mm">A6</button>
+            <button type="button" class="chip" aria-pressed="false" data-badge-formaat="kaart" data-maat="Kaart, 86 × 54 mm">Kaart</button>
+            <button type="button" class="chip" aria-pressed="false" data-badge-formaat="etiket" data-maat="Etiket, 100 × 62 mm, zwart-wit">Etiket</button>
+          </div>
+        </div>
+        <div class="zk-keuze">
+          <span id="zk-type-label">Registratietype</span>
+          <div role="group" aria-labelledby="zk-type-label">
+            <button type="button" class="chip" aria-pressed="true" data-badge-kleur="#1F5F68">Deelnemer</button>
+            <button type="button" class="chip" aria-pressed="false" data-badge-kleur="#B3401F">Spreker</button>
+            <button type="button" class="chip" aria-pressed="false" data-badge-kleur="#3451B2">Pers</button>
+          </div>
+        </div>
+      </div>
+      <figure class="zk-podium">
+        <figcaption class="sr">Voorbeeld van de badge in het gekozen formaat en registratietype.</figcaption>
+        <div class="zk-badge" data-formaat="a6" data-badge aria-hidden="true">
+          <span class="zk-badge-gat"></span>
+          <span class="zk-badge-event">Relatiedag 2027</span>
+          <div class="zk-badge-midden">
+            <div class="zk-badge-wie"><span class="zk-badge-voor">Karim</span><span class="zk-badge-achter">Bouzid</span><span class="zk-badge-bedrijf">Stadswerf Oost</span><span class="zk-badge-functie">Inkoper</span></div>
+            <svg class="zk-qr" viewBox="0 0 21 21" aria-hidden="true"><use href="#zk-qr-pad"/></svg>
+          </div>
+          <span class="zk-badge-balk" data-badge-type>Deelnemer</span>
+        </div>
+        <span class="zk-bijschrift" data-badge-maat aria-live="polite">A6 staand, 105 × 148 mm</span>
+      </figure>
+    </div>
+    <ul class="zk-formaten">
+      <li><b>A6 staand<small>105 × 148 mm</small></b><span>Voor een badgehouder aan een keycord. De bovenrand blijft vrij voor het koord.</span></li>
+      <li><b>Kaart<small>86 × 54 mm</small></b><span>Zo groot als een bankpas, voor een houder met clip of speld.</span></li>
+      <li><b>Etiket<small>100 × 62 mm</small></b><span>Voor een labelprinter aan de balie. Zwart-wit, omdat zo'n printer geen kleur drukt.</span></li>
+    </ul>
+    <p class="muted zk-na">Welk formaat bij je event past en wat je erop zet, lees je in <a href="/blog/naambadges-evenement/">naambadges voor je evenement</a>. De instellingen staan stap voor stap in <a href="/hulp/badges-en-inchecken/">badges en inchecken</a>.</p>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn" id="meer">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Wat er verder in zit</h2><p class="muted">Alles hieronder zit bij de prijs per aanmelding. Je zet aan wat je nodig hebt.</p></div>
+    <ul class="rijen">
+      <li><b>Goedkeuren</b><span>Een gast doet een aanvraag. Hij krijgt pas een bevestiging en QR-code als jij akkoord geeft. Een aanvraag kost nog geen tegoed.</span></li>
+      <li><b>Wachtlijst</b><span>Is een type of het event vol, dan kan een gast op de wachtlijst. Meldt iemand zich af, dan schuift de eerste vanzelf door.</span></li>
+      <li><b>Collega's mee aanmelden</b><span>Een gast meldt in één keer tot negen collega's aan. Iedereen krijgt een eigen bevestiging, QR-code en badge.</span></li>
+      <li><b>Programma met sessies</b><span>Sessies met spreker, zaal, tijd en een maximum. Gasten kiezen bij het aanmelden en jij ziet de bezetting en een presentielijst per sessie.</span></li>
+      <li><b>Deelnemerslijst</b><span>Gasten kiezen zelf of ze erop staan, met naam, bedrijf en functie. Ze sturen elkaar een bericht via het platform. E-mailadressen staan er nooit op.</span></li>
+      <li><b>Enquête na afloop</b><span>Sterren, een aanbevelingsscore, een keuzevraag of een open vraag. Je verstuurt hem per mail en exporteert de resultaten. Anoniem kan.</span></li>
+      <li><b>Betaalde deelname</b><span>Geef een type een prijs en de gast rekent af via Mollie. De prijs op de aanmeldpagina is inclusief € 1,00 servicekosten. Een betaald type kost geen tegoed.</span></li>
+      <li><b>Hulp van de assistent</b><span>De assistent in het dashboard past je event, je types en je huisstijl aan als je erom vraagt. Gasten, badges en uitnodigingen regel je zelf.</span></li>
+    </ul>
+    <div class="wrap-smal zk-prijsnoten">
+      <div class="kader kader-neutraal"><strong>Wat het niet doet</strong><span>Er is geen tafelindeling of zaalplattegrond met genummerde plaatsen. De scanner werkt in de browser en heeft internet nodig: er is geen app en geen offline scannen. Een koppeling met je CRM of mailprogramma is er niet; je werkt met import en export als CSV.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sectie sectie-vlak" id="prijs">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Geen licentie: je betaalt per aanmelding</h2><p class="muted">De eerste 25 aanmeldingen per organisatie zijn gratis. Daarna koop je tegoed in een bundel. Eén aanmelding op een gratis type kost één tegoed. Bedragen zijn exclusief btw.</p></div>
+    <ul class="zk-bundels">
+      <li class="is-nodig" data-reken-bundel><span class="zk-bundel-n">25 aanmeldingen</span><span class="zk-bundel-p">€ 23,75</span><span class="zk-bundel-u">€ 0,95 per stuk</span><span class="zk-bundel-x" data-reken-x>1 × nodig</span></li>
+      <li class="is-nodig" data-reken-bundel><span class="zk-bundel-n">100 aanmeldingen</span><span class="zk-bundel-p">€ 89</span><span class="zk-bundel-u">€ 0,89 per stuk</span><span class="zk-bundel-x" data-reken-x>1 × nodig</span></li>
+      <li data-reken-bundel><span class="zk-bundel-n">500 aanmeldingen</span><span class="zk-bundel-p">€ 395</span><span class="zk-bundel-u">€ 0,79 per stuk</span><span class="zk-bundel-x" data-reken-x></span></li>
+      <li data-reken-bundel><span class="zk-bundel-n">2.000 aanmeldingen</span><span class="zk-bundel-p">€ 1.190</span><span class="zk-bundel-u">Nog geen € 0,60 per stuk</span><span class="zk-bundel-x" data-reken-x></span></li>
+    </ul>
+
+    <div class="zk-reken" data-rekenhulp>
+      <div>
+        <label for="reken-aantal">Hoeveel aanmeldingen verwacht je</label>
+        <input id="reken-aantal" type="number" inputmode="numeric" min="0" max="20000" step="1" value="150" data-reken-aantal>
+        <input type="range" min="0" max="3000" step="5" value="150" aria-label="Aantal aanmeldingen, schuif" data-reken-schuif>
+        <div class="zk-reken-schaal" aria-hidden="true"><span>0</span><span>3.000</span></div>
+        <p class="zk-reken-klein">De rekenhulp kiest de goedkoopste combinatie van bundels. Soms is één grotere bundel voordeliger dan precies passen: voor 475 gasten is de bundel van 500 goedkoper dan vier keer 100 en twee keer 25.</p>
+      </div>
+      <div class="zk-reken-uit">
+        <p class="zk-reken-totaal" aria-live="polite"><b data-reken-totaal>€ 112,75</b><span data-reken-onder>Exclusief btw, voor 150 aanmeldingen</span></p>
+        <div class="reken" data-reken-regels>
+          <div class="rij"><span>Gratis aanmeldingen</span><span>25</span></div>
+          <div class="rij"><span>Aanmeldingen met tegoed</span><span>125</span></div>
+          <div class="rij"><span>1 × bundel van 25</span><span>€ 23,75</span></div>
+          <div class="rij"><span>1 × bundel van 100</span><span>€ 89,00</span></div>
+          <div class="rij totaal"><span>Gemiddeld per aanmelding</span><span>€ 0,75</span></div>
+        </div>
+        <p class="zk-reken-klein" data-reken-noot>Je koopt tegoed voor 125 aanmeldingen. Dat komt precies uit.</p>
+      </div>
+    </div>
+
+    <ul class="rijen zk-prijsnoten">
+      <li><b>Afmelden geeft tegoed terug</b><span>Meldt een gast zich af of annuleer jij een aanmelding, dan staat het tegoed weer op je saldo.</span></li>
+      <li><b>Tegoed verloopt niet</b><span>Het geldt voor al je zakelijke events. Wat je over hebt, gebruik je bij het volgende.</span></li>
+      <li><b>Testen kost niets</b><span>Aanmeldingen via de voorbeeldlink zijn testaanmeldingen. Je ziet de mail en de badge zonder tegoed te gebruiken.</span></li>
+      <li><b>Betalen via Mollie of op factuur</b><span>Je krijgt een factuur als pdf. Nederland: 21% btw. Een bedrijf elders in de EU met een geldig btw-nummer krijgt de btw verlegd.</span></li>
+      <li><b>Tegoed op, formulier dicht</b><span>Is je tegoed op, dan sluit het aanmeldformulier tot je bijkoopt. Je krijgt een mail als je nog 10 aanmeldingen over hebt.</span></li>
+      <li><b>Eerst 100 uitnodigingen</b><span>Zolang je nog geen bundel hebt gekocht, verstuur je hoogstens 100 uitnodigingen. Na je eerste aankoop vervalt die grens.</span></li>
+    </ul>
+
+    <div class="slot zk-prijsnoten">
+      <div class="slot-tekst"><h2 class="h h2">Zet vandaag je eerste event klaar</h2><p>Een account is gratis en de eerste 25 aanmeldingen ook. Je richt alles in en doet een testaanmelding voordat je de eerste uitnodiging verstuurt.</p></div>
+      <div class="knoppen"><a class="knop knop-primair" href="/dashboard/?soort=zakelijk#/signup">Maak gratis een account</a><a class="knop" href="/dashboard/?voorbeeld=zakelijk">Bekijk het voorbeeld</a></div>
+    </div>
+    <p class="zk-reken-klein zk-prijsnoten">Verkoop je tickets aan publiek in plaats van gasten uit te nodigen? Lees dan over <a href="/functies/">tickets verkopen met Actigate</a> en <a href="/prijzen/">wat dat kost</a>.</p>
+  </div>
+</section>
