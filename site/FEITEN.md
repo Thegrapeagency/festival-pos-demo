@@ -42,9 +42,12 @@ Dit is de bron voor alle teksten op de marketingsite. Staat iets hier niet, cont
 
 ## Prijs voor tickets
 - Geen abonnement, geen opstartkosten, geen kosten per maand.
-- De koper betaalt **€ 1,00 servicekosten per betaald ticket**, bovenop de ticketprijs, en ziet dat als aparte regel in de shop voordat hij afrekent. Gratis tickets (€ 0) kosten niets. "Het actuele bedrag staat altijd in je dashboard."
+- De koper betaalt **€ 1,00 servicekosten per betaald ticket**. Gratis tickets (€ 0) kosten niets. "Het actuele bedrag staat altijd in je dashboard."
+- **De shop toont de prijs inclusief servicekosten** (besluit 21 december 2026, wordt tegelijk met deze site in de shop doorgevoerd). De organisator stelt € 19,50 in, de koper ziet vanaf het eerste scherm "€ 20,50" met eronder "incl. € 1,00 servicekosten". Reden: de ACM schrijft voor dat verplichte kosten per kaartje in de eerste getoonde prijs zitten (https://consument.acm.nl/prijzen-en-kosten/prijzen/prijsweergave-online-tickets-voor-evenementen). Schrijf dus nooit dat de servicekosten "er pas bij het afrekenen bij komen" of "als aparte regel bovenop de prijs" verschijnen. Schrijf: "de prijs in je shop is inclusief € 1,00 servicekosten".
+- Bij een ticket voor meer personen (duoticket) rekent de shop de servicekosten per persoon: een duoticket voor twee is 2 × € 1,00.
 - Met een eigen Mollie-account betaalt de organisator daarnaast de transactiekosten van Mollie zelf, volgens zijn eigen afspraak met Mollie. Noem geen Mollie-tarieven als vast gegeven; verwijs naar mollie.com.
-- Rekenvoorbeelden mogen, zolang ze deze regels volgen (voorbeeld: 2 tickets van € 19,50 = € 39,00 + € 2,00 servicekosten = € 41,00).
+- Rekenvoorbeelden mogen, zolang ze deze regels volgen (voorbeeld: jij stelt € 19,50 in, de koper ziet € 20,50 per ticket; 2 tickets = € 41,00, waarvan € 2,00 servicekosten; jij ontvangt € 39,00, min de transactiekosten van je betaalprovider als je je eigen Mollie-account gebruikt).
+- Noem GEEN namen en GEEN bedragen van andere aanbieders. Het marktonderzoek kon geen enkele prijspagina live openen; alles komt uit een zoekindex en is dus niet goed genoeg om te publiceren. Beschrijf kostenmodellen in het algemeen. Zeg ook nooit dat Actigate goedkoper is dan anderen, of de enige of de eerste met een AI-assistent: dat klopt niet.
 
 ## Zakelijke events: gasten registreren
 - Voor events waar je niets verkoopt maar gasten uitnodigt: congres, relatiedag, opening, kennissessie, personeelsfeest.

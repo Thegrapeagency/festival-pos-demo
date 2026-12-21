@@ -52,7 +52,7 @@
       ended: 'Verkoop gesloten', left: 'Nog {n} beschikbaar', admits: 'Geldig voor {n} personen',
       minOrder: 'Minimaal {n} per bestelling', less: 'Minder {name}', more: 'Meer {name}', qtyOf: 'Aantal {name}',
       noTypes: 'Er zijn op dit moment geen tickets te koop.', emptyCart: 'Kies eerst je tickets.',
-      discount: 'Korting ({code})', fee: 'Servicekosten', total: 'Totaal',
+      discount: 'Korting ({code})', fee: 'Servicekosten', total: 'Totaal', feeIncl: 'incl. {fee} servicekosten', feeOf: 'Waarvan servicekosten',
       codeApplied: 'Code {code} toegepast', codeEmpty: 'Vul een code in.',
       bad_code: 'Deze code klopt niet.', code_used_up: 'Deze code is op.', code_not_started: 'Deze code is nog niet geldig.',
       code_ended: 'Deze code is verlopen.', codeNoEffect: 'Deze code geldt niet voor de tickets die je nu hebt gekozen.',
@@ -152,7 +152,7 @@
       ended: 'Sales closed', left: 'Only {n} left', admits: 'Valid for {n} people',
       minOrder: 'Minimum {n} per order', less: 'Fewer {name}', more: 'More {name}', qtyOf: 'Quantity {name}',
       noTypes: 'There are no tickets on sale right now.', emptyCart: 'Choose your tickets first.',
-      discount: 'Discount ({code})', fee: 'Service fee', total: 'Total',
+      discount: 'Discount ({code})', fee: 'Service fee', total: 'Total', feeIncl: 'incl. {fee} service fee', feeOf: 'Of which service fee',
       codeApplied: 'Code {code} applied', codeEmpty: 'Enter a code.',
       bad_code: 'This code is not valid.', code_used_up: 'This code has been used up.', code_not_started: 'This code is not valid yet.',
       code_ended: 'This code has expired.', codeNoEffect: 'This code does not apply to the tickets you have chosen.',
@@ -249,6 +249,16 @@
     return s;
   }
   function price(cents) { return cents === 0 ? t('free') : T.euro(cents); }
+  // Servicekosten horen in de eerste prijs die een koper ziet (regel van de ACM voor verplichte kosten per kaartje).
+  // De shop toont daarom overal de prijs inclusief servicekosten; wat de organisator instelt, is wat hij ontvangt.
+  function feePer(tp) { return tp.price_cents > 0 ? (tp.admits || 1) * ((data && data.fee_cents) || 0) : 0; }
+  function allIn(tp) { return tp.price_cents + feePer(tp); }
+  function priceBlock(tp) {
+    var box = el('div', 'type-pricebox');
+    box.appendChild(el('div', 'type-price', price(allIn(tp))));
+    if (feePer(tp) > 0) box.appendChild(el('div', 'type-fee', t('feeIncl', { fee: T.euro(feePer(tp)) })));
+    return box;
+  }
 
   // ---------- rekenen (zelfde regels als de server) ----------
   function totals() {
@@ -261,12 +271,15 @@
       sub += amount; units += q;
       if (tp.price_cents > 0) persons += q * (tp.admits || 1);
       if (d && (!d.applies_to || d.applies_to.indexOf(tp.id) > -1)) base += amount;
-      lines.push({ label: q + '× ' + tp.name, amount: amount, free: tp.price_cents === 0 });
+      lines.push({ label: q + '× ' + tp.name, amount: amount + q * feePer(tp), free: tp.price_cents === 0 });
     });
     var discount = 0;
     if (d) discount = d.kind === 'percent' ? Math.floor(base * Math.min(Number(d.value) || 0, 100) / 100) : Math.min(base, Number(d.value) || 0);
     var fee = sub - discount > 0 ? persons * (data.fee_cents || 0) : 0;
-    return { lines: lines, sub: sub, discount: discount, fee: fee, total: sub - discount + fee, units: units };
+    // De regels tonen bedragen inclusief servicekosten. Vervallen de servicekosten omdat er door een korting niets te betalen blijft,
+    // dan hoort dat bedrag bij de korting die de koper ziet, zodat de optelsom klopt.
+    var feeGross = persons * ((data && data.fee_cents) || 0);
+    return { lines: lines, sub: sub, discount: discount, shownDiscount: discount + (feeGross - fee), fee: fee, total: sub - discount + fee, units: units };
   }
 
   // ---------- toestanden ----------
@@ -397,7 +410,7 @@
       row.appendChild(info);
 
       var side = el('div', 'type-side');
-      side.appendChild(el('div', 'type-price', price(tp.price_cents)));
+      side.appendChild(priceBlock(tp));
       var refs = { row: row, type: tp };
       if (can) {
         var st = el('div', 'stepper');
@@ -451,9 +464,9 @@
     var has = tt.units > 0;
     if (!has) lines.appendChild(el('p', 'empty', t('emptyCart')));
     tt.lines.forEach(function (l) { lines.appendChild(line(l.label, l.free ? t('free') : T.euro(l.amount))); });
-    if (has && tt.discount > 0) lines.appendChild(line(t('discount', { code: data.discount.code }), '− ' + T.euro(tt.discount), 'sub'));
-    if (has && tt.fee > 0) lines.appendChild(line(t('fee'), T.euro(tt.fee), 'sub'));
+    if (has && tt.discount > 0) lines.appendChild(line(t('discount', { code: data.discount.code }), '− ' + T.euro(tt.shownDiscount), 'sub'));
     if (has) lines.appendChild(line(t('total'), tt.total === 0 ? t('free') : T.euro(tt.total), 'total'));
+    if (has && tt.fee > 0) lines.appendChild(line(t('feeOf'), T.euro(tt.fee), 'sub incl'));
 
     $('order-form').hidden = !has;
     var demo = data.pay_mode === 'demo';
@@ -593,7 +606,7 @@
       row.appendChild(info);
       if (!free) {
         var side = el('div', 'type-side');
-        side.appendChild(el('div', 'type-price', price(tp.price_cents)));
+        side.appendChild(priceBlock(tp));
         row.appendChild(side);
       }
       wrap.appendChild(row);
@@ -626,11 +639,11 @@
     if (!free) {
       if (!has) lines.appendChild(el('p', 'empty', t('emptyCart')));
       (data.types || []).forEach(function (tp) {
-        if (qty[tp.id]) lines.appendChild(line(tp.name, tp.price_cents === 0 ? t('free') : T.euro(tp.price_cents)));
+        if (qty[tp.id]) lines.appendChild(line(tp.name, tp.price_cents === 0 ? t('free') : T.euro(allIn(tp))));
       });
-      if (has && tt.discount > 0) lines.appendChild(line(t('discount', { code: data.discount.code }), '− ' + T.euro(tt.discount), 'sub'));
-      if (has && tt.fee > 0) lines.appendChild(line(t('fee'), T.euro(tt.fee), 'sub'));
+      if (has && tt.discount > 0) lines.appendChild(line(t('discount', { code: data.discount.code }), '− ' + T.euro(tt.shownDiscount), 'sub'));
       if (has && tt.sub > 0) lines.appendChild(line(t('total'), tt.total === 0 ? t('free') : T.euro(tt.total), 'total'));
+      if (has && tt.fee > 0) lines.appendChild(line(t('feeOf'), T.euro(tt.fee), 'sub incl'));
     }
     // Alles vol of gesloten: geen formulier, wel een duidelijke regel.
     var none = !(data.types || []).some(canPick);

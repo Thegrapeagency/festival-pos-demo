@@ -150,6 +150,8 @@ button { cursor: pointer; }
 .line { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; }
 .line span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .line.sub { color: var(--e-muted); }
+.line.sub.incl { font-size: 13px; }
+.type-fee { font-size: 12px; color: var(--e-muted); white-space: nowrap; text-align: right; margin-top: 1px; }
 .line.total { border-top: 1px solid var(--e-border); margin-top: 8px; padding-top: 12px; font-weight: 700; font-size: 18px; }
 .empty { color: var(--e-muted); font-size: 15px; padding: 2px 0 6px; }
 .coderow { display: flex; gap: 8px; }
