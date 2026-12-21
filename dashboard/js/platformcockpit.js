@@ -72,6 +72,9 @@ const plural = (n, one, many) => `${num(n)} ${Number(n) === 1 ? one : many}`;
 const kpi = (label, value, sub, cls, href) => h(href ? 'a' : 'div', { class: 'kpi' + (cls ? ' ' + cls : '') + (href ? ' kpi-link' : ''), href: href || null },
   h('p', { class: 'kpi-label' }, label), h('p', { class: 'kpi-value' }, value), sub ? h('p', { class: 'kpi-sub' }, sub) : null);
 const th = (label, cls) => h('th', { scope: 'col', class: cls || null }, label);
+// Een cel met zijn kolomnaam (voor de smalle weergave, waar elke rij een kaartje wordt). De inhoud zit in één blok,
+// zodat een tweede regel (small) er op een telefoon onder blijft staan in plaats van ernaast.
+const td = (label, cls, ...kids) => h('td', { 'data-label': label, class: cls || null }, h('span', { class: 'pc-cell' }, kids));
 const select = (options, value, attrs) => {
   const el = h('select', attrs || null, options.map(([v, label]) => h('option', { value: v }, label)));
   el.value = value == null ? '' : value;
@@ -203,15 +206,15 @@ function viewOverview(root, nav) {
         ? h('div', { class: 'card table-wrap' }, h('table', { class: 'dtable', id: 'pc-weeks' },
           h('thead', null, h('tr', null, th('Week van'), th('Nieuwe accounts', 'num'), th('Bestellingen', 'num'), th('Tickets', 'num'), th('Omzet organisatoren', 'num'), th('Servicekosten', 'num'), th('Aanmeldingen', 'num'), th('Tegoed verkocht', 'num'), th('Assistent', 'num'))),
           h('tbody', null, weeks.slice().reverse().map((w) => h('tr', null,
-            h('td', { 'data-label': 'Week van', class: 'strong' }, plainDay(w.week_start)),
-            h('td', { 'data-label': 'Nieuwe accounts', class: 'num' }, num(w.signups)),
-            h('td', { 'data-label': 'Bestellingen', class: 'num' }, num(w.orders)),
-            h('td', { 'data-label': 'Tickets', class: 'num' }, num(w.tickets)),
-            h('td', { 'data-label': 'Omzet organisatoren', class: 'num' }, euro(w.revenue_cents)),
-            h('td', { 'data-label': 'Servicekosten', class: 'num' }, euro(w.fee_cents)),
-            h('td', { 'data-label': 'Aanmeldingen', class: 'num' }, num(w.registrations)),
-            h('td', { 'data-label': 'Tegoed verkocht', class: 'num' }, euro(w.credits_cents)),
-            h('td', { 'data-label': 'Assistent', class: 'num' }, num(w.assistant)))))))
+            td('Week van', 'strong', plainDay(w.week_start)),
+            td('Nieuwe accounts', 'num', num(w.signups)),
+            td('Bestellingen', 'num', num(w.orders)),
+            td('Tickets', 'num', num(w.tickets)),
+            td('Omzet organisatoren', 'num', euro(w.revenue_cents)),
+            td('Servicekosten', 'num', euro(w.fee_cents)),
+            td('Aanmeldingen', 'num', num(w.registrations)),
+            td('Tegoed verkocht', 'num', euro(w.credits_cents)),
+            td('Assistent', 'num', num(w.assistant)))))))
         : h('div', { class: 'pc-charts', id: 'pc-charts' },
           weekChart('Nieuwe accounts', weeks, 'signups', num),
           weekChart('Tickets verkocht', weeks, 'tickets', num),
@@ -226,16 +229,16 @@ function viewOverview(root, nav) {
   }
 
   function followup(list) {
-    if (!list.length) return h('div', { class: 'card' }, empty('check', 'Niemand om op te volgen', 'Hier staan klanten met een geplande actie voor vandaag of eerder, en accounts die na twee dagen nog geen event hebben aangemaakt.'));
+    if (!list.length) return h('div', { class: 'card' }, empty('check', 'Niemand om op te volgen', 'Hier staan klanten met een geplande actie voor vandaag of eerder, en nieuwe accounts die na twee dagen nog geen event hebben aangemaakt.'));
     return h('div', { class: 'card table-wrap' }, h('table', { class: 'dtable', id: 'pc-followup' },
       h('thead', null, h('tr', null, th('Organisatie'), th('Waarom'), th('Volgende actie'), th('Fase'), th('Eigenaar'), h('th', { scope: 'col' }, h('span', { class: 'sr' }, 'Mail')))),
       h('tbody', null, list.map((x) => h('tr', null,
-        h('td', { 'data-label': 'Organisatie', class: 'strong' }, h('a', { href: `#/platform/klant/${x.id}` }, x.name || ''), x.email ? h('small', null, x.email) : null),
-        h('td', { 'data-label': 'Waarom' }, x.reason === 'actie' ? badge('Actie gepland', 'amber') : badge('Nog geen event', '')),
-        h('td', { 'data-label': 'Volgende actie' }, x.reason === 'actie' ? [x.next_action || 'Geen omschrijving', x.next_action_at ? h('small', null, plainDay(x.next_action_at)) : null]
+        td('Organisatie', 'strong', h('a', { href: `#/platform/klant/${x.id}` }, x.name || ''), x.email ? h('small', null, x.email) : null),
+        td('Waarom', null, x.reason === 'actie' ? badge('Actie gepland', 'amber') : badge('Nog geen event', '')),
+        td('Volgende actie', null, x.reason === 'actie' ? [x.next_action || 'Geen omschrijving', x.next_action_at ? h('small', null, plainDay(x.next_action_at)) : null]
           : h('span', { class: 'muted' }, `Account van ${ago(x.created_at).toLowerCase()}`)),
-        h('td', { 'data-label': 'Fase' }, stageBadge(x.stage)),
-        h('td', { 'data-label': 'Eigenaar' }, x.owner || h('span', { class: 'muted' }, 'Niemand')),
+        td('Fase', null, stageBadge(x.stage)),
+        td('Eigenaar', null, x.owner || h('span', { class: 'muted' }, 'Niemand')),
         h('td', { class: 'act' }, mailActions(x.email, x.name)))))));
   }
 
@@ -261,7 +264,7 @@ function viewOverview(root, nav) {
       funnelCard(Array.isArray(d.funnel) ? d.funnel : [], { internal: Number(o.internal) || 0, include: incl }),
       weeksBlock(Array.isArray(d.weeks) ? d.weeks : []),
       h('div', { class: 'stack pc-tight' },
-        h('div', { class: 'section-head' }, h('div', null, h('h2', null, 'Opvolgen'), h('p', { class: 'muted' }, 'Klanten met een actie die vandaag of eerder gepland staat, en accounts die na twee dagen nog geen event hebben.'))),
+        h('div', { class: 'section-head' }, h('div', null, h('h2', null, 'Opvolgen'), h('p', { class: 'muted' }, 'Klanten met een actie die vandaag of eerder gepland staat, en accounts van de laatste dertig dagen die na twee dagen nog geen event hebben.'))),
         followup(Array.isArray(d.followup) ? d.followup : [])),
       h('p', { class: 'muted small' }, `De assistent kreeg ${plural(as.messages_30d, 'bericht', 'berichten')} in 30 dagen, van ${plural(as.orgs_30d, 'organisatie', 'organisaties')}.`),
       customerViewCard());
@@ -376,12 +379,12 @@ function messageTable(list, opts = {}) {
   return h('div', { class: 'card table-wrap' }, h('table', { class: 'dtable pc-log', id: opts.id || null },
     h('thead', null, h('tr', null, th('Verstuurd'), opts.noOrg ? null : th('Organisatie'), th('Onderwerp'), th('Soort'), th('Door'), th('Resultaat'))),
     h('tbody', null, list.map((x) => h('tr', null,
-      h('td', { 'data-label': 'Verstuurd' }, dayTime(x.created_at)),
-      opts.noOrg ? null : h('td', { 'data-label': 'Organisatie', class: 'strong' }, x.organization_id ? h('a', { href: `#/platform/klant/${x.organization_id}` }, x.organization || '') : (x.organization || ''), h('small', null, x.recipient || '')),
-      h('td', { 'data-label': 'Onderwerp' }, h('button', { class: 'pc-linkbtn', type: 'button', onclick: () => open(x) }, x.subject || '(geen onderwerp)'), opts.noOrg ? h('small', null, x.recipient || '') : null),
-      h('td', { 'data-label': 'Soort' }, KIND[x.kind] || x.kind || ''),
-      h('td', { 'data-label': 'Door' }, x.sender || ''),
-      h('td', { 'data-label': 'Resultaat' }, x.result === 'failed' ? badge('Mislukt', 'amber') : badge('Verstuurd', 'green')))))));
+      td('Verstuurd', 'pc-nw', dayTime(x.created_at)),
+      opts.noOrg ? null : td('Organisatie', 'strong', x.organization_id ? h('a', { href: `#/platform/klant/${x.organization_id}` }, x.organization || '') : (x.organization || ''), h('small', null, x.recipient || '')),
+      td('Onderwerp', null, h('button', { class: 'pc-linkbtn', type: 'button', onclick: () => open(x) }, x.subject || '(geen onderwerp)'), opts.noOrg ? h('small', null, x.recipient || '') : null),
+      td('Soort', null, KIND[x.kind] || x.kind || ''),
+      td('Door', null, x.sender || ''),
+      td('Resultaat', null, x.result === 'failed' ? badge('Mislukt', 'amber') : badge('Verstuurd', 'green')))))));
 }
 
 // ---------- klanten ----------
@@ -432,15 +435,15 @@ function viewOrgs(root, nav, query) {
     put(body, summary, h('div', { class: 'card table-wrap' }, h('table', { class: 'dtable', id: 'pc-orgs' },
       h('thead', null, h('tr', null, th('Organisatie'), th('Aangemeld'), th('Fase'), th('Status'), th('Events', 'num'), th('Tickets', 'num'), th('Omzet', 'num'), th('Laatste activiteit'), th('Volgende actie'))),
       h('tbody', null, rows.map((x) => h('tr', null,
-        h('td', { 'data-label': 'Organisatie', class: 'strong' }, h('a', { href: `#/platform/klant/${x.id}` }, x.name || ''), x.is_internal ? [' ', badge('Intern', 'purple')] : null, x.email ? h('small', null, x.email) : null),
-        h('td', { 'data-label': 'Aangemeld' }, day(x.created_at)),
-        h('td', { 'data-label': 'Fase' }, stageBadge(x.stage)),
-        h('td', { 'data-label': 'Status' }, statusBadge(x.status)),
-        h('td', { 'data-label': 'Events', class: 'num' }, num(x.events), Number(x.live_events) > 0 ? h('small', null, `${num(x.live_events)} live`) : null),
-        h('td', { 'data-label': 'Tickets', class: 'num' }, num(x.tickets), Number(x.registrations) > 0 ? h('small', null, `${num(x.registrations)} aanm.`) : null),
-        h('td', { 'data-label': 'Omzet', class: 'num' }, euro(x.revenue_cents)),
-        h('td', { 'data-label': 'Laatste activiteit' }, ago(x.last_activity_at) || h('span', { class: 'muted' }, 'Nog niets')),
-        h('td', { 'data-label': 'Volgende actie' }, x.next_action ? [x.next_action, x.next_action_at ? h('small', null, plainDay(x.next_action_at)) : null] : h('span', { class: 'muted' }, x.owner ? `Bij ${x.owner}` : 'Geen'))))))), more);
+        td('Organisatie', 'strong', h('a', { href: `#/platform/klant/${x.id}` }, x.name || ''), x.is_internal ? [' ', badge('Intern', 'purple')] : null, x.email ? h('small', null, x.email) : null),
+        td('Aangemeld', 'pc-nw', day(x.created_at)),
+        td('Fase', null, stageBadge(x.stage)),
+        td('Status', null, statusBadge(x.status)),
+        td('Events', 'num', num(x.events), Number(x.live_events) > 0 ? h('small', null, `${num(x.live_events)} live`) : null),
+        td('Tickets', 'num', num(x.tickets), Number(x.registrations) > 0 ? h('small', null, `${num(x.registrations)} aanm.`) : null),
+        td('Omzet', 'num', euro(x.revenue_cents)),
+        td('Laatste activiteit', null, ago(x.last_activity_at) || h('span', { class: 'muted' }, 'Nog niets')),
+        td('Volgende actie', null, x.next_action ? [x.next_action, x.next_action_at ? h('small', null, plainDay(x.next_action_at)) : null] : h('span', { class: 'muted' }, x.owner ? `Bij ${x.owner}` : 'Geen'))))))), more);
   }
   async function load(append, btn) {
     const my = ++seq;
@@ -532,13 +535,13 @@ function viewOrg(root, nav, id) {
       h('div', { class: 'card table-wrap' }, h('table', { class: 'dtable', id: 'pc-events' },
         h('thead', null, h('tr', null, th('Event'), th('Status'), th('Datum'), th('Bestellingen', 'num'), th('Tickets', 'num'), th('Omzet', 'num'), th('Servicekosten', 'num'))),
         h('tbody', null, list.map((e) => h('tr', null,
-          h('td', { 'data-label': 'Event', class: 'strong' }, e.name || '', h('small', null, e.kind === 'registratie' ? 'Gastenregistratie' : 'Ticketverkoop', ` · ${plural(e.types, 'tickettype', 'tickettypes')}`)),
-          h('td', { 'data-label': 'Status' }, state(e)),
-          h('td', { 'data-label': 'Datum' }, e.starts_at ? fmtDate(e.starts_at, false) : h('span', { class: 'muted' }, 'Geen datum')),
-          h('td', { 'data-label': 'Bestellingen', class: 'num' }, num(e.orders), Number(e.test_orders) > 0 ? h('small', null, `${num(e.test_orders)} test`) : null),
-          h('td', { 'data-label': 'Tickets', class: 'num' }, num(e.tickets), Number(e.checked_in) > 0 ? h('small', null, `${num(e.checked_in)} gescand`) : null),
-          h('td', { 'data-label': 'Omzet', class: 'num' }, euro(e.revenue_cents)),
-          h('td', { 'data-label': 'Servicekosten', class: 'num' }, euro(e.fee_cents))))))));
+          td('Event', 'strong', e.name || '', h('small', null, e.kind === 'registratie' ? 'Gastenregistratie' : 'Ticketverkoop', ` · ${plural(e.types, 'tickettype', 'tickettypes')}`)),
+          td('Status', null, state(e)),
+          td('Datum', 'pc-nw', e.starts_at ? fmtDate(e.starts_at, false) : h('span', { class: 'muted' }, 'Geen datum')),
+          td('Bestellingen', 'num', num(e.orders), Number(e.test_orders) > 0 ? h('small', null, `${num(e.test_orders)} test`) : null),
+          td('Tickets', 'num', num(e.tickets), Number(e.checked_in) > 0 ? h('small', null, `${num(e.checked_in)} gescand`) : null),
+          td('Omzet', 'num', euro(e.revenue_cents)),
+          td('Servicekosten', 'num', euro(e.fee_cents))))))));
   }
   function feesBlock(d) {
     const list = Array.isArray(d.fees) ? d.fees : [];
@@ -610,13 +613,13 @@ function feeTable(list, opts = {}) {
   return h('div', { class: 'card table-wrap' }, h('table', { class: 'dtable', id: opts.id || 'pc-fees' },
     h('thead', null, h('tr', null, th('Maand'), opts.noOrg ? null : th('Organisatie'), th('Betalingen liepen via'), th('Bestellingen', 'num'), th('Tickets', 'num'), th('Servicekosten', 'num'), th('Terugbetaald', 'num'))),
     h('tbody', null, list.map((x) => h('tr', null,
-      h('td', { 'data-label': 'Maand', class: 'strong' }, monthLabel(x.month)),
-      opts.noOrg ? null : h('td', { 'data-label': 'Organisatie' }, h('a', { href: `#/platform/klant/${x.organization_id}` }, x.organization || ''), x.is_internal ? [' ', badge('Intern', 'purple')] : null),
-      h('td', { 'data-label': 'Betalingen liepen via' }, h('span', { class: 'pc-route' }, x.paid_via === 'own' ? ['Eigen Mollie', badge('Nog te factureren', 'amber')] : ['Het platform', badge('Ingehouden', 'green')])),
-      h('td', { 'data-label': 'Bestellingen', class: 'num' }, num(x.orders)),
-      h('td', { 'data-label': 'Tickets', class: 'num' }, num(x.tickets)),
-      h('td', { 'data-label': 'Servicekosten', class: 'num strong' }, euro(x.fee_cents)),
-      h('td', { 'data-label': 'Terugbetaald', class: 'num' }, Number(x.refunded_orders) > 0 ? [euro(x.refunded_fee_cents), h('small', null, plural(x.refunded_orders, 'bestelling', 'bestellingen'))] : h('span', { class: 'muted' }, 'Geen')))))));
+      td('Maand', 'strong pc-nw', monthLabel(x.month)),
+      opts.noOrg ? null : td('Organisatie', null, h('a', { href: `#/platform/klant/${x.organization_id}` }, x.organization || ''), x.is_internal ? [' ', badge('Intern', 'purple')] : null),
+      td('Betalingen liepen via', null, h('span', { class: 'pc-route' }, x.paid_via === 'own' ? ['Eigen Mollie', badge('Nog te factureren', 'amber')] : ['Het platform', badge('Ingehouden', 'green')])),
+      td('Bestellingen', 'num', num(x.orders)),
+      td('Tickets', 'num', num(x.tickets)),
+      td('Servicekosten', 'num strong', euro(x.fee_cents)),
+      td('Terugbetaald', 'num', Number(x.refunded_orders) > 0 ? [euro(x.refunded_fee_cents), h('small', null, plural(x.refunded_orders, 'bestelling', 'bestellingen'))] : h('span', { class: 'muted' }, 'Geen')))))));
 }
 function viewFees(root, nav) {
   const now = new Date(), ym = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -647,7 +650,7 @@ function viewFees(root, nav) {
         kpi('Servicekosten in deze periode', euro(t.fee_cents), `${plural(t.orders, 'bestelling', 'bestellingen')}, ${plural(t.tickets, 'ticket', 'tickets')}.`),
         kpi('Nog te factureren', euro(t.own_cents), 'Betaald via een eigen Mollie-sleutel: dit geld staat bij de organisator.', 'is-key'),
         kpi('Ingehouden via het platform', euro(t.platform_cents), 'Al verrekend bij de wekelijkse uitbetaling.')),
-      notice('info', h('strong', null, 'Zo lees je dit. '), 'De servicekosten zijn het bedrag dat de koper per ticket bovenop de ticketprijs betaalde. Alleen betaalde bestellingen tellen. Terugbetaalde bestellingen staan apart en testbestellingen tellen niet mee. Dit scherm houdt niet bij welke maanden je al gefactureerd hebt.'),
+      notice('info', h('strong', null, 'Zo lees je dit. '), 'De servicekosten zijn het bedrag per ticket dat de koper betaalde bovenop de prijs die de organisator instelde. Alleen betaalde bestellingen tellen. Terugbetaalde bestellingen staan apart en testbestellingen tellen niet mee. Dit scherm houdt niet bij welke maanden je al gefactureerd hebt.'),
       rows.length ? feeTable(rows) : h('div', { class: 'card' }, empty('tag', 'Geen servicekosten in deze periode', 'Zodra er tickets met servicekosten worden verkocht, staan ze hier per maand en per organisatie.')));
   }
   load();

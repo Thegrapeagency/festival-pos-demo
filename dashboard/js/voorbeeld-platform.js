@@ -86,14 +86,14 @@ function bouw() {
     d.orgs.push(o);
   });
   const org = (naam) => d.orgs.find((x) => x.name === naam);
-  const notitie = (naam, dagen, body) => d.notes.push({ id: `vb-notitie-${++d.teller}`, organization_id: org(naam).id, body, author_id: 'vb', author: IK, created_at: iso(nu - dagen * DAG + 2 * UUR), mine: true });
+  const notitie = (naam, dagen, body) => d.notes.push({ id: `vb-notitie-${++d.teller}`, organization_id: org(naam).id, body, author_id: 'vb', author: IK, created_at: iso(middernacht(nu) - dagen * DAG + 15 * UUR + 42 * 6e4), mine: true });
   notitie('Brouwerij Het Anker', 6, 'Lotte gebeld. De Bokbierdag loopt goed; ze willen in het voorjaar een tweede editie en vragen of de shop dan in het Engels kan.');
   notitie('Koor Cantare', 4, 'Jesse wil het logo en de kleuren van het koor in de shop. Hij stuurt het logo; ik zet het erin en laat het hem zien.');
   notitie('Stichting Zomerfeest Vechtdal', 30, 'Eerste editie via Actigate. Vorig jaar verkochten ze via een ander platform met hogere kosten per ticket.');
-  const bericht = (naam, dagen, subject, body, kind) => { const o = org(naam); d.messages.push({ id: `vb-bericht-${++d.teller}`, organization_id: o.id, organization: o.name, recipient: o.email, subject, body, kind: kind || 'handmatig', batch_id: null, sender: kind === 'welkom' ? 'automatisch' : IK, result: 'sent', created_at: iso(nu - dagen * DAG + 4 * UUR) }); };
+  const bericht = (naam, dagen, subject, body, kind) => { const o = org(naam); d.messages.push({ id: `vb-bericht-${++d.teller}`, organization_id: o.id, organization: o.name, recipient: o.email, subject, body, kind: kind || 'handmatig', batch_id: null, sender: kind === 'welkom' ? 'automatisch' : IK, result: 'sent', created_at: iso(middernacht(nu) - dagen * DAG + (10 + (d.teller % 6)) * UUR + 17 * 6e4) }); };
   bericht('Koor Cantare', 4, 'Je logo in de shop', 'Hoi Jesse,\n\nStuur je het logo van het koor als png of svg? Dan zet ik het met jullie kleuren in de shop en stuur ik je een voorbeeldlink.\n\nGroet,\nMilan');
   bericht('Rolling Kitchens Oost', 3, 'Staat de shop al op jullie site?', 'Hoi Ruben,\n\nIk zag dat de shop van Rolling Kitchens Oost live staat, maar er zijn nog geen bestellingen. Lukt het om de code op jullie site te plakken? Ik kijk graag even mee.\n\nGroet,\nMilan');
-  ['Popronde Zwolle', 'Jazz in de Tuin', 'Sportclub Thor'].forEach((n, i) => bericht(n, 8 - i * 2, 'Hulp nodig bij je eerste event?', `Hoi,\n\nJe hebt een account voor ${n}, maar je event is nog niet af. Vertel de assistent in je dashboard wat je organiseert, dan zet die het event en de tickets voor je klaar.\n\nGroet,\nMilan`, 'segment'));
+  ['Popronde Zwolle', 'Jazz in de Tuin', 'Sportclub Thor'].forEach((n, i) => bericht(n, 8 - i * 2, 'Hulp bij je eerste event', `Hoi,\n\nJe hebt een account voor ${n}, maar je event is nog niet af. Vertel de assistent in je dashboard wat je organiseert, dan zet die het event en de tickets voor je klaar.\n\nGroet,\nMilan`, 'segment'));
   return d;
 }
 const data = () => db || (db = bouw());
@@ -170,7 +170,7 @@ export const PLATFORM_RPC = {
       events: { live: som(sel, (x) => x.live_events), live_registration: d.orgs.filter((o) => ids.has(o.id)).reduce((a, o) => a + o.events.filter((e) => e.shop_live && e.kind === 'registratie').length, 0), total: som(sel, (x) => x.events) },
       followup: [
         ...sel.filter((x) => x.next_action_at && x.next_action_at <= vandaag).sort((a, b) => a.next_action_at.localeCompare(b.next_action_at)).map((x) => ({ id: x.id, name: x.name, email: x.email, reason: 'actie', stage: x.stage, status: x.status, owner: x.owner, next_action: x.next_action, next_action_at: x.next_action_at, created_at: x.created_at })),
-        ...sel.filter((x) => x.stage === 'account' && !(x.next_action_at && x.next_action_at <= vandaag) && !['afgehaakt', 'stil'].includes(x.status) && new Date(x.created_at).getTime() < nu - 2 * DAG).sort((a, b) => a.created_at.localeCompare(b.created_at))
+        ...sel.filter((x) => x.stage === 'account' && !(x.next_action_at && x.next_action_at <= vandaag) && ['nieuw', 'in_gesprek'].includes(x.status) && new Date(x.created_at).getTime() < nu - 2 * DAG && new Date(x.created_at).getTime() > nu - 30 * DAG).sort((a, b) => a.created_at.localeCompare(b.created_at))
           .map((x) => ({ id: x.id, name: x.name, email: x.email, reason: 'geen_event', stage: x.stage, status: x.status, owner: x.owner, next_action: x.next_action, next_action_at: x.next_action_at, created_at: x.created_at }))] };
   },
   entree_platform_orgs(p) {

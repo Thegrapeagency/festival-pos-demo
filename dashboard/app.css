@@ -1289,7 +1289,7 @@ body.is-voorbeeld .sv-preview { top:calc(var(--vb-h,42px) + var(--top) + 20px); 
 /* filters */
 .pc-filters { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
 .pc-filters select { width:auto; flex:0 1 auto; }
-.pc-filters input[type=month] { width:auto; }
+.pc-filters input[type=month] { width:auto; min-height:44px; padding:10px 12px; border:1px solid var(--line-strong); border-radius:var(--r-sm); background:var(--paper); color:var(--ink); font-size:15px; line-height:1.4; }
 .pc-inline { display:inline-flex; align-items:center; gap:8px; font-size:14.5px; color:var(--ink2); }
 .pc-filters .switch { margin-left:auto; }
 .pc-seg-row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
@@ -1297,6 +1297,8 @@ body.is-voorbeeld .sv-preview { top:calc(var(--vb-h,42px) + var(--top) + 20px); 
 .pc-log-filter select { width:auto; }
 .pc-switch { margin-bottom:16px; }
 .pc-since { margin:6px 0 0 56px; }
+.dtable .pc-nw { white-space:nowrap; }
+.pc-cell { display:block; min-width:0; }
 .pc-route { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; }
 
 /* klantpagina */
@@ -1340,6 +1342,9 @@ body.is-voorbeeld .sv-preview { top:calc(var(--vb-h,42px) + var(--top) + 20px); 
   .pc-charts { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:860px) {
+  .dtable td .pc-cell small { display:block; }
+  .dtable .pc-nw { white-space:normal; }
+  .pc-route { justify-content:flex-end; }
   .pc-funnel-row { grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; }
   .pc-funnel-track { grid-column:1 / -1; grid-row:2; }
   .pc-funnel-here { grid-column:1 / -1; }
