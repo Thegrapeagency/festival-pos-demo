@@ -87,6 +87,7 @@ const LOCAL = {
   empty_note: 'Schrijf eerst een notitie.',
   bad_status: 'Deze status bestaat niet. Laad de pagina opnieuw.',
   bad_segment: 'Dit segment bestaat niet. Kies de fase en de status opnieuw.',
+  unknown_action: 'Mailen vanuit platformbeheer werkt pas als de nieuwste versie van de function entree is uitgerold.',
 };
 function plain(e) {
   const c = String((e && e.code) || '');

@@ -22,8 +22,8 @@ Statische HTML, CSS en vanilla JavaScript (ES-modules), geen build-stap, geen pa
 - Kleuren gebruik je via rollen, niet direct via het palet: `--ink`, `--ink2`, `--head`, `--link`, `--paper`, `--cream`, `--sand`, `--raise`, `--line`, `--edge-*`, `--on-dark`. Het blok `:root[data-theme="dark"]` zet ze om naar donker. Vaste petrolvlakken (bovenbalk, hero) gebruiken `--petrol-800/900/950` met `--on-dark` als tekstkleur.
 - `t/theme.js`: licht of donker, volgt het apparaat en onthoudt een eigen keuze. Staat in de `<head>`.
 - De shop, de ticketpagina en de scanner (`t/`) draaien in de huisstijl van de organisator en wisselen niet mee met licht en donker.
-- `dashboard/js/`: `app.js` (kader en routes), `api.js`, `ui.js`, `store.js`, `auth.js`, `home.js`, `event.js`, `brand.js`, `palette.js`, `orders.js`, `payouts.js`, `assistant.js`, `tracking.js`, `voorbeeld.js`.
-- Voorbeeldmodus: `dashboard/?voorbeeld=nieuw|actief|inloggen|aanmelden` toont het dashboard met voorbeelddata, zonder serververzoeken. Handig om schermen te bekijken en te screenshotten zonder backend.
+- `dashboard/js/`: `app.js` (kader en routes), `api.js`, `ui.js`, `store.js`, `auth.js`, `home.js`, `event.js`, `brand.js`, `palette.js`, `orders.js`, `payouts.js`, `assistant.js`, `tracking.js`, `platformcockpit.js`, `voorbeeld.js`, `voorbeeld-platform.js`.
+- Voorbeeldmodus: `dashboard/?voorbeeld=nieuw|actief|inloggen|aanmelden|platform` toont het dashboard met voorbeelddata, zonder serververzoeken. Handig om schermen te bekijken en te screenshotten zonder backend.
 
 ## Marketingsite
 
@@ -59,10 +59,22 @@ Een event is van het soort `tickets` of `registratie` (kolom `events.kind`). Bij
 - Btw: Nederland 21%. Een bedrijf in een ander EU-land met een btw-nummer dat klopt bij VIES krijgt de btw verlegd, zonder btw-nummer 21%. Buiten de EU geen Nederlandse btw. De organisator kiest het land bij de factuurgegevens in Tegoed.
 - Backend hiervan: migraties `20261201120000_entree_programma_enquete.sql` en `20261202120000_entree_platform_mollie.sql`, de acties in `zakelijk.ts` en de pdf's in `factuur.ts`. Tests: `zakelijk-test.mjs`, `platform-test.mjs` (tegen een tweede server zonder platformsleutel: `PORT=8788 NO_PLATFORM_KEY=1 node server.mjs`) en `e2e-zakelijk.mjs` (gebruikt beide servers).
 
+## Platformcockpit: klanten zien, opvolgen en mailen
+
+Platformbeheer (`#/platform`, alleen voor platformbeheerders) heeft zes tabs: Overzicht, Klanten, Berichten, Servicekosten, Uitbetalingen en Tegoed. De laatste twee zijn de bestaande schermen uit `payouts.js` en `platformbilling.js`. De rest staat in `platformcockpit.js`. Voorbeeld met verzonnen klanten: `dashboard/?voorbeeld=platform` (`voorbeeld-platform.js`).
+
+- Overzicht: tegels, de trechter van account naar eerste verkoop (account, event, tickets, betaling, live, verkoop; een klant telt in de verste fase die hij bereikt heeft), zes weekgrafieken met tabelweergave en de lijst Opvolgen. In Opvolgen staat wie een actie heeft die vandaag of eerder gepland is, en elk account van twee tot dertig dagen oud dat nog geen event heeft en de status Nieuw of In gesprek.
+- Klanten (`#/platform/klanten`, klantpagina `#/platform/klant/<id>`): zoeken, filteren op fase en status, CSV. Op de klantpagina: opvolging (status, eigenaar, contactpersoon, volgende actie), notities, events, servicekosten per maand, verstuurde berichten en een tijdlijn.
+- Interne en testorganisaties tellen nergens mee en krijgen geen bericht naar een selectie of segment. De markering staat op de klantpagina. Alleen organisaties met de module ticketing staan in de cockpit.
+- Berichten: een mail aan één klant, een selectie of een segment. Je ziet altijd eerst het aantal ontvangers en een voorbeeld; er gaat niets weg zonder bevestiging. Hoogstens 200 ontvangers per bericht. `{organisatie}` en `{voornaam}` worden ingevuld; de voornaam komt uit de contactpersoon, want het aanmeldformulier vraagt geen naam. Elke mail staat in het logboek.
+- Mails bij een nieuwe aanmelding: een melding aan ons en een welkomstmail aan de klant. Beide staan standaard uit en zet je aan op het tabblad Berichten. De welkomstmail gaat alleen uit als er een antwoordadres is ingevuld. pg_cron kijkt elke tien minuten of er iets te versturen is.
+- Servicekosten: per maand en per organisatie, met de route (eigen Mollie: nog te factureren; via het platform: ingehouden bij de uitbetaling) en een CSV. Het scherm factureert niet, mailt niet en verplaatst geen geld, en houdt niet bij wat al gefactureerd is.
+- Backend: migratie `20261221120000_entree_platform_cockpit.sql` (tabellen `platform_org_meta`, `platform_notes`, `platform_messages`, `platform_activity`; functies `entree_platform_overview`, `_orgs`, `_org_get`, `_org_save`, `_note_save`, `_note_delete`, `_fees`, `_messages`, `_message_recipients`, `_signup_settings` en `_signup_settings_save`) en `supabase/functions/entree/platform.ts` (acties `platform-message` en `platform-signups`). Volledig additief. Contract en test: `supabase/entree-dev/README.md` en `cockpit-test.mjs`.
+
 ## Backend in het kort
 
 - Alle logica zit in Postgres-functies `festival_pos.entree_*` met één jsonb-parameter, `security definer`, met een eigen controle op de organisatie. Rechten: niets voor anonieme bezoekers, dashboardfuncties voor ingelogde gebruikers, de rest alleen voor de edge function.
-- Edge function `entree`, acties via `?a=`: shop, order, status, demo-pay, webhook, scan, reset-request, reset-confirm, connect, disconnect, refund, resend, transfer, assistant.
+- Edge function `entree`, acties via `?a=`: shop, order, status, demo-pay, webhook, scan, reset-request, reset-confirm, connect, disconnect, refund, resend, transfer, assistant, platform-message, platform-signups.
 - Een event dat niet live staat, is alleen met een voorbeeldlink te openen. Bestellingen daar zijn testbestellingen en tellen nergens in mee.
 - Betalen: eigen Mollie-sleutel van de organisator, of via het platform met een wekelijkse uitbetaling. Dat laatste staat uit tot `ENTREE_MOLLIE_API_KEY` en `ENTREE_PLATFORM_PAYMENTS=on` bij de function staan.
 - Chat-assistent in het dashboard (Claude, via de officiële SDK). Alleen ticketing: events, tickets, kortingscodes, huisstijl. Geen verwijderen, terugbetalen of betaalinstellingen; live zetten alleen via een bevestigknop. Begrensd per dag en per maand per organisatie.
@@ -70,19 +82,25 @@ Een event is van het soort `tickets` of `registratie` (kolom `events.kind`). Bij
 
 ## Testen
 
-In `Nachtvandewijn-website/supabase/entree-dev/`: een lokale Postgres plus `server.mjs` (nabootsing van Supabase, Mollie, mail en Claude). `./reset-db.sh`, daarna `node server.mjs`, daarna `api-test.mjs`, `zakelijk-test.mjs`, `e2e-public.mjs`, `e2e-dashboard.mjs` en `e2e-zakelijk.mjs`, en `platform-test.mjs` tegen de tweede server. Controleer gewijzigde JavaScript minstens met `node --check` en bekijk schermen in beide weergaven via de voorbeeldmodus.
+In `Nachtvandewijn-website/supabase/entree-dev/`: een lokale Postgres plus `server.mjs` (nabootsing van Supabase, Mollie, mail en Claude). `./reset-db.sh`, daarna `node server.mjs`, daarna `api-test.mjs`, `zakelijk-test.mjs`, `cockpit-test.mjs`, `e2e-public.mjs`, `e2e-dashboard.mjs` en `e2e-zakelijk.mjs`, en `platform-test.mjs` tegen de tweede server. Controleer gewijzigde JavaScript minstens met `node --check` en bekijk schermen in beide weergaven via de voorbeeldmodus.
 
 ## Schrijfstijl
 
 Nederlands, je-vorm. Geen gedachtestreepjes in zinnen, geen clichés, geen retorische vragen. Concreet boven abstract. Beweer in de app niets over beveiliging of opslag wat de code niet waarmaakt.
 
-## Open punten (stand 19 november 2026)
+## Open punten (stand 21 december 2026)
 
-- `ENTREE_BASE_URL` staat nog niet op `https://actigate.nl`. Daardoor verwijzen ticketmails en wachtwoordmails nog naar het GitHub Pages-adres. Instellen als secret bij de edge function, of het standaardadres in `handler.ts` aanpassen en opnieuw uitrollen.
-- Twee testorganisaties met de naam `Actigate rooktest …` en hun twee `rooktest-…@example.com`-logins staan nog in productie. Verwijderen is goedgekeurd, maar de bevestiging in Supabase verliep twee keer.
+- **De edge function `entree` is nog niet opnieuw uitgerold.** De cockpit-migratie staat in productie (21 december 2026, in drie delen toegepast en per functie vergeleken met de geteste versie), maar de function met `platform.ts` nog niet. Tot die tijd werkt alles in de cockpit behalve mailen, en wijzen ticketmails en wachtwoordmails nog naar het oude adres. Uitrollen vanuit `Nachtvandewijn-website`: `supabase functions deploy entree --project-ref snfojphxsbzfewwfbfka`. De nieuwe versie heeft `https://actigate.nl` als standaardadres; controleer dat de secret `ENTREE_BASE_URL` niet op iets anders staat.
+- **Servicekosten innen.** Een organisator met een eigen Mollie-sleutel ontvangt het hele bedrag, inclusief de servicekosten. Actigate krijgt die alleen via een factuur die nog met de hand gemaakt moet worden (overzicht en CSV staan in de cockpit). Uitbetalen via het platform staat uit. Nog te beslissen: welke route de standaard wordt, of € 1,00 inclusief of exclusief btw is, en dat `platform_fee_report()` terugbetaalde bestellingen nog meetelt.
+- **Voorwaarden en privacy zijn een concept** en zo gelabeld. Laten toetsen, samen met een verwerkersovereenkomst voor organisatoren.
+- **Er staat geen contact- of supportadres op de site.** Zodra er een adres is: voettekst, hulppagina's, voorwaarden, privacy en het antwoordadres in de cockpit (tabblad Berichten).
+- De zin over Nacht van de Wijn op de homepage is nog niet door Milan bevestigd.
+- Twee testorganisaties met de naam `Actigate rooktest …` en hun twee `rooktest-…@example.com`-logins staan nog in productie. Ze zijn in de cockpit als intern gemarkeerd. Verwijderen vraagt een nieuw akkoord.
 - Het Vercel-team staat op Hobby; voor een betaald platform is Pro nodig.
-- Mailen vanaf `@actigate.nl` vraagt DNS-records van Resend. SPF staat nu op alleen Hostnet met `-all` en DMARC op `reject`.
-- Wie platformbeheerder is, is niet nagekeken (`platform_admins` plus een rij in `admins`).
-- Niet getest: een betaling met een echte Mollie-sleutel, een echte telefoon (iOS Safari, camera-scanner), de chat-assistent en de pop-ups in de donkere weergave.
-- Nog te beslissen: of de assistent bij "verwijder" alleen uitlegt in plaats van het ticket op inactief te zetten, en of een overgedragen ticket ongeldig wordt als de oorspronkelijke bestelling wordt terugbetaald.
+- Mailen vanaf `@actigate.nl` vraagt DNS-records van Resend. SPF staat nu op alleen Hostnet met `-all` en DMARC op `reject`. Mails gaan nu uit vanaf `tickets@send.nachtvandewijn.nl`.
+- Er is één platformbeheerder (het account van Milan), met een rij in `admins`.
+- In het product gevonden en niet opgelost: een event kan live met een testsleutel van Mollie; de Meta Pixel laadt zonder toestemmingsvraag; een overgedragen ticket blijft geldig als de oorspronkelijke bestelling wordt terugbetaald; het btw-tarief van een event is alleen een etiket; de tekst van de welkomstmail staat vast in `platform.ts`.
+- Niet getest: een betaling met een echte Mollie-sleutel, een echte telefoon (iOS Safari, camera-scanner), de chat-assistent en de pop-ups in de donkere weergave, en echte verzending via Resend vanuit de cockpit.
+- Nog te beslissen: of de assistent bij "verwijder" alleen uitlegt in plaats van het ticket op inactief te zetten.
 - Het record `*.actigate.nl` in de DNS is niet nodig.
+- De externe bronnen in de blogartikelen zijn via de zoekindex gecontroleerd, niet op de pagina zelf.
