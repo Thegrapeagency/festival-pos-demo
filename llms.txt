@@ -1,0 +1,7 @@
+# Actigate
+
+> Actigate is een Nederlands self-service ticketplatform van The Grape Agency. Een organisator maakt gratis een account, bouwt zijn ticketshop door te chatten met een assistent, zet de shop met één regel code op zijn eigen site en scant tickets aan de deur zonder app. Geen abonnement en geen opstartkosten: de koper betaalt € 1,00 servicekosten per betaald ticket. Voor zakelijke events is er gastregistratie met uitnodigingen, badges en inchecken.
+
+## Product
+
+- [Actigate · Bouw je ticketshop door te chatten](https://actigate.nl/): Tickets verkopen voor je event zonder abonnement. Typ wat je organiseert en je assistent bouwt de ticketshop. De koper betaalt € 1,00 servicekosten per ticket.

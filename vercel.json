@@ -1,6 +1,15 @@
 {
   "trailingSlash": true,
   "redirects": [
-    { "source": "/", "destination": "/start/", "permanent": false }
+    { "source": "/start/", "destination": "/", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/", "destination": "/start/index.html" }
+  ],
+  "headers": [
+    { "source": "/(dashboard|admin|pos|meekijk)/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/(shop|tickets).html", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/m/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/m/og/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
   ]
 }
