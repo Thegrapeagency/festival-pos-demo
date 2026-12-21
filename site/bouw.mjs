@@ -78,7 +78,6 @@ for (const p of paginas) {
 const artikelen = paginas.filter((p) => p.soort === 'artikel').sort((a, b) => b.datum.localeCompare(a.datum) || a.pad.localeCompare(b.pad));
 const hulp = paginas.filter((p) => p.soort === 'hulp');
 const bekend = new Set([...perPad.keys(), ...VAST, '/blog/', '/hulp/']);
-for (const f of ['privacy.html', 'voorwaarden.html']) if (fs.existsSync(path.join(REPO, f))) bekend.add('/' + f);
 if (fs.existsSync(path.join(REPO, 'zakelijk/index.html'))) bekend.add('/zakelijk/');
 
 // ---------- controles per bron ----------
@@ -129,7 +128,7 @@ const VOET = [
   ['Product', [['/functies/', 'Functies'], ['/prijzen/', 'Prijzen'], ['/ai-assistent/', 'Assistent'], ['/ticketshop-op-je-eigen-website/', 'Shop op je eigen site'], ['/tickets-scannen/', 'Tickets scannen'], ['/vergelijken/', 'Ticketsystemen vergelijken']]],
   ['Voor', [['/tickets-verkopen-festival/', 'Festivals'], ['/tickets-verkopen-vereniging/', 'Verenigingen en stichtingen'], ['/tickets-verkopen-feest/', 'Feesten en clubavonden'], ['/tickets-verkopen-theater-concert/', 'Theater en concerten'], ['/tickets-verkopen-proeverij-workshop/', 'Proeverijen en workshops'], ['/zakelijk/', 'Zakelijke events']]],
   ['Meer', [['/blog/', 'Blog'], ['/hulp/', 'Hulp'], ['/gratis-ticketsysteem/', 'Gratis ticketsysteem'], ['/over-ons/', 'Over ons']]],
-  ['Account', [['/dashboard/#/signup', 'Account maken'], ['/dashboard/#/login', 'Inloggen'], ['/voorwaarden.html', 'Voorwaarden'], ['/privacy.html', 'Privacy']]],
+  ['Account', [['/dashboard/#/signup', 'Account maken'], ['/dashboard/#/login', 'Inloggen'], ['/voorwaarden/', 'Voorwaarden'], ['/privacy/', 'Privacy']]],
 ];
 const bestaat = (h) => bekend.has(h.split('#')[0].split('?')[0]);
 

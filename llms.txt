@@ -12,6 +12,7 @@
 - [Hulp](https://actigate.nl/hulp/): Stap voor stap uitleg bij Actigate: je account en eerste event, tickets en kortingscodes, de shop op je site, betalingen, scannen aan de deur en zakelijke events.
 - [Over ons](https://actigate.nl/over-ons/): Actigate is gemaakt door The Grape Agency, het bureau achter wijnfestival Nacht van de Wijn. Wie we zijn, waarom we een ticketplatform bouwden en hoe we werken.
 - [Wat kost het ticketsysteem van Actigate](https://actigate.nl/prijzen/): Alle kosten van online tickets verkopen met Actigate: € 1,00 servicekosten per betaald ticket voor de koper, geen abonnement. Met rekenvoorbeelden.
+- [Privacyverklaring](https://actigate.nl/privacy/): Welke gegevens Actigate verwerkt van organisatoren, ticketkopers en gasten, waarvoor, waar ze staan en welke partijen we daarbij inschakelen.
 - [Tickets scannen zonder app](https://actigate.nl/tickets-scannen/): QR-code tickets scannen op je evenement zonder app: maak een scanlink, open hem op een telefoon en scan. Met de meldingen, meer ingangen en tips voor de deur.
 - [Tickets verkopen voor je feest of clubavond](https://actigate.nl/tickets-verkopen-feest/): Kaartverkoop voor je feest, clubavond of studentenfeest: releases op datum, een link en code per promotor en een snelle deur. Eerlijk over deurverkoop.
 - [Tickets verkopen voor je festival](https://actigate.nl/tickets-verkopen-festival/): Kaartverkoop voor een klein of middelgroot festival: dagkaarten, weekendkaarten, early bird, een maximum per dag en een scanlink per ingang. Zonder abonnement.
@@ -20,6 +21,7 @@
 - [Kaartverkoop voor je vereniging, stichting of school](https://actigate.nl/tickets-verkopen-vereniging/): Online kaartverkoop voor je jubileum, toernooi, gala of benefiet. Geen vaste kosten, een ledenprijs met een code en een export voor de penningmeester.
 - [Tickets verkopen op je eigen website](https://actigate.nl/ticketshop-op-je-eigen-website/): Zet je ticketshop op je eigen website met een embed-code van twee regels. Zo plak je hem in WordPress, Squarespace, Wix, Webflow of een gewone HTML-site.
 - [Ticketsystemen vergelijken: waar let je op](https://actigate.nl/vergelijken/): Ticketsystemen vergelijken op kosten en functies: de kostenmodellen, een rekenmethode met een voorbeeld voor 300 tickets van € 20 en een checklist.
+- [Algemene voorwaarden](https://actigate.nl/voorwaarden/): De voorwaarden voor organisatoren die Actigate gebruiken: wie de verkoper is en hoe servicekosten, betalingen, terugbetalen en tegoed werken.
 - [Gastenregistratie voor je zakelijke evenement](https://actigate.nl/zakelijk/): Gastenregistratie voor je evenement: aanmeldformulier in je huisstijl, uitnodigen per mail, badges printen en inchecken met een telefoon. Eerste 25 gratis.
 
 ## Hulp
