@@ -68,7 +68,7 @@ const KEY = 'entree_session';
 function read() { if (VOORBEELD) return null; try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
 // Het voorbeeld heeft een eigen, vluchtige sessie in het geheugen. Bij inloggen en aanmelden begin je uitgelogd.
 const demoSession = (email) => ({ access_token: 'voorbeeld', refresh_token: '', expires_at: Infinity, email: email || VOORBEELD_EMAIL });
-let session = VOORBEELD === 'nieuw' || VOORBEELD === 'actief' || VOORBEELD === 'zakelijk' ? demoSession() : read();
+let session = VOORBEELD === 'nieuw' || VOORBEELD === 'actief' || VOORBEELD === 'zakelijk' || VOORBEELD === 'platform' ? demoSession() : read();
 // Antwoorden uit de voorbeeldgegevens, met dezelfde foutmeldingen als bij de server.
 async function demo(job) {
   try { return await job(); }

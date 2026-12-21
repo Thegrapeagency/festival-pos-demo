@@ -77,8 +77,8 @@ export async function loadEvent(id) {
 // Betalingen zijn geregeld bij een eigen Mollie-sleutel (test of live) of bij uitbetaling via het platform.
 export const payReady = (mode) => mode === 'live' || mode === 'test' || mode === 'platform';
 export const showPayouts = () => !!(S.state && S.state.payments && (S.state.payments.payout_mode === 'platform' || S.payoutHistory));
-// In het voorbeeld bestaat platformbeheer niet: een klant ziet dat ook niet.
-export const isPlatformAdmin = () => !VOORBEELD && !!(S.state && S.state.is_platform === true);
+// In de klantweergave bestaat platformbeheer niet: een klant ziet dat ook niet. Alleen ?voorbeeld=platform toont het, met verzonnen klanten.
+export const isPlatformAdmin = () => (!VOORBEELD || VOORBEELD === 'platform') && !!(S.state && S.state.is_platform === true);
 export function go(hash) { if (location.hash === hash) S.render(); else location.hash = hash; }
 export const shopUrl = (slug) => `${BASE}/t/?e=${encodeURIComponent(slug)}`;
 export const previewUrl = (ev) => `${shopUrl(ev.slug)}&preview=${encodeURIComponent(ev.preview_token || '')}`;

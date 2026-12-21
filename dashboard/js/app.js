@@ -6,7 +6,8 @@ import { S, loadState, loadEvent, showPayouts, isPlatformAdmin, hasRegEvents } f
 import { viewAuth, viewReset, viewWelcome, viewNoOrg, needsWelcome } from './auth.js';
 import { viewHome, viewSettings } from './home.js';
 import { viewEvent } from './event.js';
-import { viewPayouts, viewPlatform } from './payouts.js';
+import { viewPayouts } from './payouts.js';
+import { viewCockpit, cockpitTitle } from './platformcockpit.js';
 import { viewCredits } from './credits.js';
 import { assistantSync, assistantReset } from './assistant.js';
 
@@ -99,9 +100,10 @@ async function draw() {
     return;
   }
   // Platformbeheer bestaat alleen voor platformbeheerders; voor ieder ander is deze route er niet.
+  // Het overzicht, de klanten, de berichten, de servicekosten, de uitbetalingen en het tegoed staan in platformcockpit.js.
   if (page === 'platform' && isPlatformAdmin()) {
-    setTitle('Platformbeheer');
-    mount(shell(viewPlatform(), 'platform'));
+    setTitle(cockpitTitle(parts.slice(1)));
+    mount(shell(viewCockpit(parts.slice(1)), 'platform'));
     return;
   }
   if (page === 'event' && parts[1]) {
@@ -146,7 +148,7 @@ function voorbeeldBalk() {
     setTimeout(() => { if (!window.closed) location.href = location.pathname; }, 250);
   } }, icon('x', 16), h('span', null, 'Sluiten'));
   const bar = h('div', { class: 'vb-bar', role: 'region', 'aria-label': 'Voorbeeldweergave' },
-    h('p', null, icon('eye', 17), h('span', null, h('strong', null, 'Voorbeeld: zo ziet een klant het. '), 'Er wordt niets opgeslagen.')), sluit);
+    h('p', null, icon('eye', 17), h('span', null, h('strong', null, VOORBEELD === 'platform' ? 'Voorbeeld van platformbeheer met verzonnen klanten. ' : 'Voorbeeld: zo ziet een klant het. '), 'Er wordt niets opgeslagen.')), sluit);
   document.body.prepend(bar);
   document.body.classList.add('is-voorbeeld');
   const fit = () => document.documentElement.style.setProperty('--vb-h', bar.offsetHeight + 'px');
@@ -163,7 +165,8 @@ function voorbeeldBalk() {
 }
 if (VOORBEELD) {
   voorbeeldBalk();
-  const start = { inloggen: '#/login', aanmelden: '#/signup' }[VOORBEELD];
+  // Het voorbeeld van platformbeheer opent op het overzicht, tenzij het adres al een scherm van platformbeheer noemt.
+  const start = { inloggen: '#/login', aanmelden: '#/signup', platform: location.hash.startsWith('#/platform') ? '' : '#/platform' }[VOORBEELD];
   if (start) history.replaceState(null, '', location.pathname + location.search + start);
 }
 

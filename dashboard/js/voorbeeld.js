@@ -1,12 +1,14 @@
 // Voorbeeldmodus ("klantweergave"): het echte dashboard met verzonnen gegevens.
-// Aan met ?voorbeeld=nieuw|actief|zakelijk|inloggen|aanmelden op de dashboard-URL. In deze modus
+// Aan met ?voorbeeld=nieuw|actief|zakelijk|inloggen|aanmelden|platform op de dashboard-URL. In deze modus
 // gaat er geen enkel verzoek naar de server en blijft de echte sessie onaangeroerd:
 // api.js stuurt alle aanroepen naar dit bestand, dat antwoordt uit gegevens in het geheugen.
 // Alle cijfers (omzet, tellers, saldo) worden uit dezelfde lijst bestellingen berekend,
 // met dezelfde regels als de server, zodat ze onderling altijd kloppen.
 // Na herladen is alles weer zoals het begon.
+// ?voorbeeld=platform is geen klantweergave maar platformbeheer met verzonnen klanten (zie voorbeeld-platform.js).
+import { PLATFORM_RPC, PLATFORM_FN } from './voorbeeld-platform.js';
 
-const WAARDEN = ['nieuw', 'actief', 'zakelijk', 'inloggen', 'aanmelden'];
+const WAARDEN = ['nieuw', 'actief', 'zakelijk', 'inloggen', 'aanmelden', 'platform'];
 let gekozen = null;
 try { gekozen = new URLSearchParams(location.search).get('voorbeeld'); } catch { /* geen adres: gewone modus */ }
 export const VOORBEELD = WAARDEN.includes(gekozen) ? gekozen : null;
@@ -49,7 +51,9 @@ const HEX = '0123456789abcdef', CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let db = null;
 let sessieMail = VOORBEELD_EMAIL;
 function data() {
-  if (!db) db = VOORBEELD === 'actief' ? bouwActief() : VOORBEELD === 'zakelijk' ? bouwZakelijk() : bouwNieuw('Stichting Zomerfeest');
+  if (!db) db = VOORBEELD === 'actief' ? bouwActief() : VOORBEELD === 'zakelijk' || VOORBEELD === 'platform' ? bouwZakelijk() : bouwNieuw('Stichting Zomerfeest');
+  // Platformbeheer: de ingelogde organisatie is het platform zelf; de aankopen van tegoed blijven van de klant.
+  if (VOORBEELD === 'platform' && !db.klantNaam) { db.klantNaam = db.org.name; db.org.name = 'The Grape Agency'; }
   return db;
 }
 
@@ -566,7 +570,7 @@ const RPC = {
     return {
       role: 'admin', org: { ...d.org, ticketing: true },
       payments: { mode: betaalwijze(d), payout_mode: p.payout_mode, has_key: p.has_key, key_mode: p.key_mode, iban: p.iban, holder: p.holder, platform_available: true },
-      is_platform: false, fee_cents: d.fee_cents,
+      is_platform: VOORBEELD === 'platform', fee_cents: d.fee_cents,
       events: d.events.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map((e) => {
         const paid = d.orders.filter((o) => o.event_id === e.id && telt(o));
         const brand = (e.shop && e.shop.brand) || {};
@@ -956,7 +960,7 @@ const RPC = {
     if (Number.isNaN(van) || Number.isNaN(tot)) throw new Fout('bad_date');
     const lijst = d.credits.purchases.filter((x) => x.invoice_no && (x.status === 'paid' || x.status === 'invoice')).map((x) => {
       const n = notasVan(x), perFactuur = x.status === 'invoice' || !!x.via_invoice, weg = n.reduce((a, y) => a + y.credits, 0);
-      return { id: x.id, invoice_no: x.invoice_no, invoice_date: x.created_at, organization: d.org.name, company: (x.billing || {}).company || d.org.name, vat_no: (x.billing || {}).vat_no || '', email: (x.billing || {}).email || d.org.contact_email || '',
+      return { id: x.id, invoice_no: x.invoice_no, invoice_date: x.created_at, organization: d.klantNaam || d.org.name, company: (x.billing || {}).company || d.org.name, vat_no: (x.billing || {}).vat_no || '', email: (x.billing || {}).email || d.org.contact_email || '',
         credits: x.credits, amount_cents: x.amount_cents, vat_cents: x.vat_cents, total_cents: x.total_cents, paid_via: perFactuur ? 'invoice' : 'mollie', paid_at: x.paid_at || (perFactuur ? null : x.created_at),
         state: x.status === 'invoice' ? 'open' : perFactuur && weg >= x.credits ? 'void' : 'paid', credited_cents: n.reduce((a, y) => a + y.total_cents, 0), credited_credits: weg, reminders: x.reminders || 0, vat_mode: regelVan(x), vat_check: regelVan(x) === 'reverse' ? 'valid' : 'none', country: landVan(x) };
     }).filter((x) => { const k = new Date(x.invoice_date).toLocaleDateString('sv-SE'); return (!van || k >= van) && (!tot || k <= tot); })
@@ -985,7 +989,7 @@ const RPC = {
     const dag = (v) => (v == null || v === '' ? null : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : NaN);
     const van = dag(p.from), tot = dag(p.to);
     if (Number.isNaN(van) || Number.isNaN(tot)) throw new Fout('bad_date');
-    const lijst = d.credits.purchases.flatMap((x) => notasVan(x).map((n) => ({ ...n, organization: d.org.name, invoice_no: x.invoice_no || null, company: (x.billing || {}).company || d.org.name, vat_no: (x.billing || {}).vat_no || '',
+    const lijst = d.credits.purchases.flatMap((x) => notasVan(x).map((n) => ({ ...n, organization: d.klantNaam || d.org.name, invoice_no: x.invoice_no || null, company: (x.billing || {}).company || d.org.name, vat_no: (x.billing || {}).vat_no || '',
       email: (x.billing || {}).email || d.org.contact_email || '', paid_via: x.via_invoice || x.status === 'invoice' ? 'invoice' : 'mollie', vat_mode: regelVan(x), country: landVan(x) })))
       .filter((n) => { const k = new Date(n.created_at).toLocaleDateString('sv-SE'); return (!van || k >= van) && (!tot || k <= tot); })
       .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
@@ -1084,7 +1088,7 @@ const FN_WERKT = {
   },
   // Platformbeheer: de Mollie-sleutel voor tegoed en de bestellingen op factuur. De sleutel zelf bewaren we hier niet.
   'platform-billing'(d) {
-    const m = d.platformMollie, rij = (x) => ({ id: x.id, organization: d.org.name, invoice_no: x.invoice_no || null, credits: x.credits, amount_cents: x.amount_cents, vat_cents: x.vat_cents, total_cents: x.total_cents, created_at: x.created_at, refundable: terugTeBetalen(x), credit_notes: notasVan(x) });
+    const m = d.platformMollie, rij = (x) => ({ id: x.id, organization: d.klantNaam || d.org.name, invoice_no: x.invoice_no || null, credits: x.credits, amount_cents: x.amount_cents, vat_cents: x.vat_cents, total_cents: x.total_cents, created_at: x.created_at, refundable: terugTeBetalen(x), credit_notes: notasVan(x) });
     return { mollie: { connected: !!m, mode: m ? m.mode : null, source: m ? 'setting' : null, updated_at: m ? m.updated_at : null }, invoice: kopie(d.platformInvoice || { iban: '', holder: '' }), reminders: { enabled: d.platformReminders !== false },
       invoices: d.credits.purchases.filter((x) => x.status === 'invoice' || x.via_invoice).sort((a, b) => (a.status === 'invoice' ? 0 : 1) - (b.status === 'invoice' ? 0 : 1) || String(b.created_at).localeCompare(String(a.created_at)))
         .map((x) => ({ ...rij(x), paid_at: x.paid_at || null, reminders: x.reminders || 0, last_reminder_at: x.last_reminder_at || null, billing: x.billing || { company: d.org.name, address: '', zip_city: '', vat_no: '', email: d.org.contact_email || '' } })),
@@ -1126,12 +1130,14 @@ const FN_WERKT = {
 // ---------- wat api.js aanroept ----------
 export async function voorbeeldRpc(naam, p) {
   await pauze();
+  if (VOORBEELD === 'platform' && PLATFORM_RPC[naam]) return kopie(PLATFORM_RPC[naam](kopie(p) || {}));
   const job = RPC[naam];
   if (!job) throw alleenVoorbeeld();
   return kopie(job(data(), kopie(p) || {}));
 }
 export async function voorbeeldFn(actie, p) {
   await pauze();
+  if (VOORBEELD === 'platform' && PLATFORM_FN[actie]) return kopie(PLATFORM_FN[actie](kopie(p) || {}));
   const job = FN_WERKT[actie];
   if (job) return kopie(job(data(), kopie(p) || {}));
   throw alleenVoorbeeld(FN[actie]);
