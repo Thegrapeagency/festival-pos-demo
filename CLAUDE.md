@@ -2,14 +2,14 @@
 
 Deze repo bevat twee dingen:
 
-1. **Actigate**: self-service ticketplatform van The Grape Agency. Een organisator maakt zelf een account, richt events en tickets in, zet zijn huisstijl erop, plakt een embed-code op zijn eigen site en verkoopt. Mappen: `start/` (landingspagina), `zakelijk/` (landingspagina zakelijke events), `dashboard/`, `t/` (shop, ticketpagina, scanner, ontwerpsysteem), `embed.js`, `entree-config.js`.
+1. **Actigate**: self-service ticketplatform van The Grape Agency. Een organisator maakt zelf een account, richt events en tickets in, zet zijn huisstijl erop, plakt een embed-code op zijn eigen site en verkoopt. Mappen: `site/` (bron en generator van de marketingsite), `m/` (stijl, script, lettertypen en beelden van de marketingsite), de gegenereerde pagina's (`start/`, `functies/`, `prijzen/`, `zakelijk/`, `blog/`, `hulp/` en de rest), `dashboard/`, `t/` (shop, ticketpagina, scanner, ontwerpsysteem), `embed.js`, `entree-config.js`.
 2. **De oudere festival-POS demo**: `admin/`, `pos/`, `meekijk/`, `index.html`, `shop.html`, `tickets.html`. Gebouwde bestanden die `deploy.sh` vanaf Milans Mac uit een lokale map overschrijft. Niet met de hand aanpassen.
 
 De technische namen heten nog `entree` (functies `entree_*`, edge function `entree`, `window.ENTREE`). Dat is bewust zo gelaten; alleen de zichtbare naam is Actigate.
 
 ## Waar het draait
 
-- **actigate.nl**: Vercel-project `actigate` (team "thegrapeagency's projects"), gekoppeld aan deze repo. Elke merge naar `main` gaat direct live. `vercel.json` stuurt `/` door naar `/start/`. `www` stuurt door naar het hoofddomein. DNS staat bij Hostnet.
+- **actigate.nl**: Vercel-project `actigate` (team "thegrapeagency's projects"), gekoppeld aan deze repo. Elke merge naar `main` gaat direct live. De homepage staat op `/`: `vercel.json` serveert daar `start/index.html` en stuurt `/start/` door naar `/`. Het bestand `index.html` in de hoofdmap is de POS-demo en gaat niet mee naar Vercel (`.vercelignore`). `www` stuurt door naar het hoofddomein. DNS staat bij Hostnet.
 - **GitHub Pages** (`thegrapeagency.github.io/festival-pos-demo`): dezelfde bestanden, blijft bestaan voor de POS-demo en oudere links. Zet hier geen eigen domein op: dat verhuist ook de kassa-demo en breekt de hoogte-afstemming van shops die op het oude adres zijn ingebed.
 - **Backend**: Supabase-project `nvdw-partnerportal`, schema `festival_pos`. De code staat in de repo `Thegrapeagency/Nachtvandewijn-website`: `supabase/migrations/2026111*_entree_*.sql`, `supabase/functions/entree/` (`index.ts`, `handler.ts`, `assistant.ts`) en de lokale testomgeving in `supabase/entree-dev/` (README met het volledige API-contract). Alles is uitgerold en gemerged.
 
@@ -18,12 +18,24 @@ De technische namen heten nog `entree` (functies `entree_*`, edge function `entr
 Statische HTML, CSS en vanilla JavaScript (ES-modules), geen build-stap, geen packages.
 
 - `entree-config.js`: Supabase-adres, publieke sleutel, `BRAND_NAME`, `BASE_URL` (leeg = automatisch).
-- `t/platform.css`: ontwerpsysteem. Petrol, crème en een zacht oranje accent. Barlow Condensed (vet, hoofdletters) voor koppen en Barlow voor tekst: robuust en stoer, niet chic. De signatuur is het kader: doorlopende lijnen met vakken en een oranje merkteken op de hoeken (zie `start/start.css`). Geen poort-ornament, ruiten of dubbele lijnen op nieuwe schermen. Het beeldmerk is een ticket met een tekstballon; het grote ornament is een chatvenster uit kaderlijnen (`t/platform.js`).
+- `t/platform.css`: ontwerpsysteem. Petrol, crème en een zacht oranje accent. Barlow Condensed (vet, hoofdletters) voor koppen en Barlow voor tekst: robuust en stoer, niet chic. De signatuur is het kader: doorlopende lijnen met vakken en een oranje merkteken op de hoeken (zie `dashboard/`). Geen poort-ornament, ruiten of dubbele lijnen op nieuwe schermen. Het beeldmerk is een ticket met een tekstballon; het grote ornament is een chatvenster uit kaderlijnen (`t/platform.js`).
 - Kleuren gebruik je via rollen, niet direct via het palet: `--ink`, `--ink2`, `--head`, `--link`, `--paper`, `--cream`, `--sand`, `--raise`, `--line`, `--edge-*`, `--on-dark`. Het blok `:root[data-theme="dark"]` zet ze om naar donker. Vaste petrolvlakken (bovenbalk, hero) gebruiken `--petrol-800/900/950` met `--on-dark` als tekstkleur.
 - `t/theme.js`: licht of donker, volgt het apparaat en onthoudt een eigen keuze. Staat in de `<head>`.
 - De shop, de ticketpagina en de scanner (`t/`) draaien in de huisstijl van de organisator en wisselen niet mee met licht en donker.
 - `dashboard/js/`: `app.js` (kader en routes), `api.js`, `ui.js`, `store.js`, `auth.js`, `home.js`, `event.js`, `brand.js`, `palette.js`, `orders.js`, `payouts.js`, `assistant.js`, `tracking.js`, `voorbeeld.js`.
 - Voorbeeldmodus: `dashboard/?voorbeeld=nieuw|actief|inloggen|aanmelden` toont het dashboard met voorbeelddata, zonder serververzoeken. Handig om schermen te bekijken en te screenshotten zonder backend.
+
+## Marketingsite
+
+De openbare site (homepage, productpagina's, doelgroeppagina's, blog, helpcentrum) is statisch en wordt gegenereerd. Er is geen build-stap bij het uitrollen: de gegenereerde bestanden staan in de repo.
+
+- Bron: `site/inhoud/` (fragmenten met JSON-frontmatter: `home.html`, `paginas/`, `blog/`, `hulp/`). Schrijfregels en opmaak: `site/README.md`. Wat het product wel en niet kan, en dus wat je mag beweren: `site/FEITEN.md`.
+- Bouwen: `node site/bouw.mjs` schrijft elke pagina naar `<pad>/index.html` (de homepage naar `start/index.html`), plus `sitemap.xml`, `robots.txt`, `llms.txt`, `blog/feed.xml` en de overzichten `/blog/` en `/hulp/`. Met `--streng` falen ook waarschuwingen, met `--controleer <bestand>` controleer je één bron, met `--uit <map>` bouw je naar een losse map om te bekijken.
+- Deelbeelden: `node site/og.mjs` maakt per pagina een kaart in `m/og/` (Playwright). `--alles` maakt ze allemaal opnieuw.
+- Pas een gegenereerde pagina nooit met de hand aan. Wijzig de bron, bouw opnieuw en commit bron en uitvoer samen.
+- Ontwerp: `m/site.css` en `m/site.js`. Wit, inkt en petrol, Geist (zelf gehost in `m/fonts/`), product eerst. Dit is een ander systeem dan `t/platform.css` van het dashboard. De map `site/` gaat niet mee naar Vercel.
+- Op de site staan geen namen of prijzen van concurrenten, geen verzonnen klanten of cijfers, en geen "goedkoopste", "enige" of "eerste".
+- De shop toont de prijs inclusief servicekosten (eis van de ACM: verplichte kosten per kaartje horen in de eerste prijs die de koper ziet). De organisator stelt € 19,50 in, de koper ziet € 20,50 met "incl. € 1,00 servicekosten".
 
 ## Positionering
 
