@@ -117,7 +117,7 @@ export function tabTracking() {
     view.created = r.id;
     toast('Link gemaakt.');
     await load();
-  } }, field('Naam van de nieuwe link', name, { hint: 'Noem de plek waar je de link deelt. De naam zie je alleen zelf.', wrap: (c) => h('div', { class: 'copy-row' }, c, addBtn) }));
+  } }, field('Naam van de nieuwe link', name, { hint: 'Noem de plek waar je de link deelt. De code in de link wordt van deze naam gemaakt.', wrap: (c) => h('div', { class: 'copy-row' }, c, addBtn) }));
 
   function drawCreated(links) {
     const l = view.created ? links.find((x) => x.id === view.created) : null;

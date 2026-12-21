@@ -1,0 +1,117 @@
+<!--
+{
+  "pad": "/ticketshop-op-je-eigen-website/",
+  "soort": "pagina",
+  "titel": "Tickets verkopen op je eigen website: shop embedden",
+  "kop": "Tickets verkopen op je eigen website",
+  "label": "Shop op je site",
+  "beschrijving": "Zet je ticketshop op je eigen website met een embed-code van twee regels. Zo plak je hem in WordPress, Squarespace, Wix, Webflow of een gewone HTML-site.",
+  "intro": "Je bezoekers kiezen hun tickets op jouw pagina, in jouw kleuren en met jouw logo. Je plakt daarvoor een stukje code van twee regels op de plek waar de ticketshop moet komen. Heb je geen website, dan deel je de link naar je shop.",
+  "datum": "2026-12-21",
+  "tweedeknop": ["/functies/", "Bekijk alle functies"],
+  "kaart": "Shop op je eigen website",
+  "kaarttekst": "De embed-code, hoe je hem plakt in WordPress, Squarespace, Wix, Webflow of HTML, en wat je koper daarna ziet.",
+  "faq": [
+    { "v": "Heb ik een webbouwer nodig om de ticketshop te embedden?", "a": "Meestal niet. Kun je op je site een blok voor HTML of code toevoegen, dan plak je de embed-code zelf. Beheert iemand anders je site, dan staat in je dashboard op het tabblad Op je site een knop die een mail met de code voor je webbouwer klaarzet." },
+    { "v": "Blijft de koper op mijn website tijdens het betalen?", "a": "Tickets kiezen en gegevens invullen gebeurt op jouw pagina. Voor het betalen gaat het hele venster naar de betaalpagina van Mollie. Daarna komt de koper op zijn ticketpagina, met een knop terug naar jouw site." },
+    { "v": "Kan ik de shop op meer dan één pagina zetten?", "a": "Ja. Je kunt dezelfde code op meer pagina's plakken, en ook meer shops op één pagina zetten, elk met het eigen stukje naam van dat event. Het script hoeft maar één keer op een pagina te staan." },
+    { "v": "Past de ticket widget zich aan mijn website aan?", "a": "De shop neemt de breedte van de plek waar je hem plakt en past zijn hoogte vanzelf aan de inhoud aan. De kleuren, het logo en de lettertypes komen uit de huisstijl die je in Actigate instelt, niet uit de opmaak van je website." },
+    { "v": "Wat zien bezoekers als mijn shop nog niet live staat?", "a": "De code en de link werken al, maar bezoekers zien de melding dat de verkoop nog niet is gestart. Jij bekijkt en test de shop intussen met de voorbeeldlink uit je dashboard. Zodra je de verkoop live zet, verschijnen de tickets op je pagina zonder dat je de code hoeft te veranderen." },
+    { "v": "Mijn sitebouwer laat geen eigen code toe. Wat nu?", "a": "Zet dan een gewone knop of link op je pagina die naar je shoplink gaat. De koper bestelt op de shoppagina van Actigate, in jouw huisstijl, en vindt na het bestellen een knop terug naar je website als je die bij je huisstijl hebt ingevuld." }
+  ],
+  "verwant": ["/hulp/shop-op-je-website-zetten/", "/hulp/huisstijl-van-je-shop/", "/hulp/trackinglinks/", "/functies/"]
+}
+-->
+<section class="sectie-krap">
+  <div class="wrap">
+    <div class="band">
+      <div class="band-tekst"><b>De embed-code voor een shop in je pagina</b><span>Vervang <code>zomerfeest</code> door het stukje naam van je eigen event. De code met jouw naam al ingevuld staat klaar in je dashboard, op het tabblad Op je site, met een knop om hem te kopiëren.</span></div>
+      <pre class="code" tabindex="0" aria-label="Embed-code voor de ticketshop in de pagina"><code>&lt;div data-entree-shop="zomerfeest"&gt;&lt;/div&gt;
+&lt;script async src="https://actigate.nl/embed.js"&gt;&lt;/script&gt;</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Ticketshop embedden: twee vormen</h2><p class="muted">Je kiest of de tickets direct op je pagina staan, of achter een knop. Beide gebruiken hetzelfde script.</p></div>
+    <div class="opties">
+      <article class="optie"><h3>Shop in de pagina</h3><p>De tickets staan op de plek waar je de code plakt, tussen je eigen tekst en beeld. Zodra de koper tickets kiest en het formulier verschijnt, groeit het blok mee en schuift de rest van je pagina op.</p><p class="noot">Past bij een aparte ticketpagina of een sectie Tickets op je homepage.</p></article>
+      <article class="optie"><h3>Knop die de shop opent</h3><p>Op je pagina staat alleen een knop. Bij een klik opent de shop in een venster over je pagina heen. De tekst op de knop bepaal je zelf en de opmaak is die van je eigen site.</p><p class="noot">Past in je menu, onder een artiestenlijst of op elke pagina van je site.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sectie-krap">
+  <div class="wrap">
+    <div class="band">
+      <div class="band-tekst"><b>De code voor een knop</b><span>Elk element met <code>data-entree-button</code> opent de shop: een knop, een link of een afbeelding. Sluiten kan met het kruisje, de Escape-toets of een klik naast het venster.</span></div>
+      <pre class="code" tabindex="0" aria-label="Embed-code voor een knop die de ticketshop opent"><code>&lt;button data-entree-button="zomerfeest"&gt;Tickets&lt;/button&gt;
+&lt;script async src="https://actigate.nl/embed.js"&gt;&lt;/script&gt;</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="sectie sectie-vlak">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Zo plak je de code in jouw sitebouwer</h2><p class="muted">Het principe is overal gelijk: voeg een blok voor HTML of code toe en plak de embed-code erin. De stappen per sitebouwer staan ook in je dashboard, naast de code.</p></div>
+    <div class="tabel-wrap">
+      <table class="tabel">
+        <thead><tr><th>Website</th><th>Wat je doet en waar je op let</th></tr></thead>
+        <tbody>
+          <tr><th>WordPress</th><td>Open de pagina in de editor, voeg een blok Aangepaste HTML toe, plak de code en werk de pagina bij. <strong>Let op:</strong> plak de code niet in een gewoon tekstblok: dan zie je de code als tekst in plaats van de shop.</td></tr>
+          <tr><th>Squarespace</th><td>Open de pagina, voeg een codeblok toe en plak de code. Sla de pagina op. <strong>Let op:</strong> laat het blok de code uitvoeren en niet als voorbeeldtekst tonen.</td></tr>
+          <tr><th>Wix</th><td>Voeg in de editor een element toe waarmee je HTML insluit, plak de code en bevestig. <strong>Let op:</strong> Wix zet ingesloten code in een vak met een vaste hoogte. Maak het vak hoog genoeg voor de shop met het bestelformulier, of zet een gewone knop naar je shoplink.</td></tr>
+          <tr><th>Webflow</th><td>Sleep een Embed-element naar je pagina, plak de code en sla op. <strong>Let op:</strong> in de ontwerpweergave zie je de shop nog niet. Hij verschijnt nadat je de site hebt gepubliceerd.</td></tr>
+          <tr><th>Gewone HTML-site</th><td>Plak de code in de HTML van de pagina, op de plek waar de shop moet komen. <strong>Let op:</strong> staat het script al ergens op de pagina, dan plak je het geen tweede keer.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="opties">
+      <article class="optie"><h3>Controleer het na het plakken</h3><p>Bekijk de pagina op een telefoon en op een computer en klik door tot aan het bestelformulier. Dezelfde stappen, uitgebreider, staan in het hulpartikel <a href="/hulp/shop-op-je-website-zetten/">De shop op je website zetten</a>.</p></article>
+      <article class="optie"><h3>Beheert iemand anders je site</h3><p>Gebruik in je dashboard de knop Stuur dit naar je webbouwer. Die zet een mail klaar met beide codes en de link naar je shop, zodat je webbouwer niet hoeft in te loggen.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Wat je koper ziet</h2></div>
+    <ol class="stappen">
+      <li><h3>De tickets op jouw pagina</h3><p>Naam, omschrijving en prijs per ticket, in jouw huisstijl. De prijs is inclusief € 1,00 servicekosten per persoon, dus er komt later niets bij.</p></li>
+      <li><h3>Een kort formulier</h3><p>Naam en e-mailadres, plus de vragen die jij hebt toegevoegd. Een kortingscode vult de koper in hetzelfde scherm in. Een account maken hoeft niet.</p></li>
+      <li><h3>Betalen via Mollie</h3><p>Het venster gaat naar de betaalpagina. Gratis tickets slaan deze stap over en staan direct klaar.</p></li>
+      <li><h3>Het ticket</h3><p>De koper komt op zijn ticketpagina met de QR-code en krijgt per mail een link naar dezelfde tickets. Vanaf die pagina kan hij terug naar jouw site.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Handig om te weten over de embed</h2></div>
+    <ul class="rijen">
+      <li><b>Eigen kader, eigen opmaak</b><span>De shop staat in een eigen kader op je pagina. De opmaak van je website verandert de shop niet, en de shop verandert je website niet.</span></li>
+      <li><b>Hoogte en breedte</b><span>De shop vult de breedte van de plek waar hij staat en meldt zijn hoogte aan je pagina. Je hoeft geen hoogte in te stellen.</span></li>
+      <li><b>Kortingscode vooraf ingevuld</b><span>Zet <code>data-code="VROEG10"</code> in de code, of deel je pagina met <code>?code=VROEG10</code> erachter. De code is dan al toegepast als de koper binnenkomt.</span></li>
+      <li><b>Trackinglinks werken ook op je eigen pagina</b><span>Deel het adres van je eigen ticketpagina met de code van een trackinglink erachter. De verkoop telt dan mee bij die link. Zie <a href="/hulp/trackinglinks/">Trackinglinks gebruiken</a>.</span></li>
+      <li><b>Wat je nodig hebt</b><span>Een pagina waar je HTML kunt plaatsen en waar scripts mogen draaien. Meer niet: geen plug-in en geen koppeling.</span></li>
+      <li><b>Bestellingen herkennen</b><span>In je dashboard zie je per bestelling of hij via de shop op je site of via de losse shoplink binnenkwam.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sectie sectie-vlak">
+  <div class="wrap duo">
+    <div class="duo-tekst">
+      <h2 class="h h2">Geen website: deel de link naar je shop</h2>
+      <p class="muted">Elk event heeft een eigen shoplink, in de vorm <code>actigate.nl/t/?e=zomerfeest</code>. Die link blijft gelijk, ook als je de naam van je event later aanpast. Zet hem in je bio op Instagram, in je nieuwsbrief of in een WhatsApp-bericht.</p>
+      <p class="muted">De shoppagina heeft dezelfde huisstijl als de ingebedde shop: je logo, je omslagfoto, je kleuren en je lettertypes. Hoe je die instelt lees je in <a href="/hulp/huisstijl-van-je-shop/">De huisstijl van je shop</a>. Wil je daarna weten hoe je de link onder de aandacht brengt, lees dan <a href="/blog/kaartverkoop-promoten/">Je kaartverkoop promoten</a>.</p>
+    </div>
+    <ul class="vinkjes">
+      <li>Een QR-code van je shoplink, te downloaden als PNG of SVG voor posters en flyers</li>
+      <li>Een voorbeeldlink om de shop te testen voordat hij live staat</li>
+      <li>Trackinglinks om te zien welke post of mail tickets oplevert</li>
+      <li>Een link terug naar je website op de ticketpagina van de koper</li>
+    </ul>
+  </div>
+</section>

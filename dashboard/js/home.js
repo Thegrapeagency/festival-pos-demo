@@ -143,7 +143,7 @@ export function viewSettings() {
       h('h2', null, `Wat kost ${BRAND}`),
       h('ul', { class: 'plain' },
         line('Geen abonnement en geen opstartkosten.'),
-        line(`De koper betaalt per ticket ${fee} servicekosten, bovenop de ticketprijs. Bij een ticket voor meerdere personen geldt dat bedrag per persoon.`),
+        line(`De koper betaalt per ticket ${fee} servicekosten. Je shop toont de prijs inclusief dat bedrag. Bij een ticket voor meerdere personen geldt het per persoon.`),
         viaUs
           ? line(h('strong', null, 'Jij laat ons uitbetalen. '), 'De servicekosten houden we in voordat we je saldo overmaken. Je krijgt er geen aparte factuur voor.')
           : line(h('strong', null, 'Met je eigen Mollie-account '), `komen de servicekosten eerst met de rest op jouw rekening. ${BRAND} stuurt je daar achteraf een factuur voor. Mollie rekent zelf een klein bedrag per betaling.`),

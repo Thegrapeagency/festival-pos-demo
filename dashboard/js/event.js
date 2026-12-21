@@ -432,7 +432,7 @@ function tabTickets() {
     types.length ? h('ul', { class: 'card list' }, rows)
       : h('div', { class: 'card' }, empty('ticket', 'Nog geen registratietypes', 'Maak je eerste type, bijvoorbeeld Deelnemer. Een nieuw type is gratis en geldt voor één persoon per aanmelding.', h('button', { class: 'btn btn-primary', type: 'button', onclick: () => typeModal(null) }, icon('plus', 17), 'Nieuw type'))));
   return h('div', { class: 'stack' },
-    h('div', { class: 'tab-head' }, h('div', null, h('h2', null, 'Tickets'), h('p', { class: 'muted' }, `Kopers betalen ${euro(d.fee_cents)} servicekosten per persoon bovenop de prijs. Gratis tickets hebben geen servicekosten.`)), add),
+    h('div', { class: 'tab-head' }, h('div', null, h('h2', null, 'Tickets'), h('p', { class: 'muted' }, `De prijs die je instelt, ontvang jij. In je shop staat de prijs inclusief ${euro(d.fee_cents)} servicekosten per persoon. Gratis tickets hebben geen servicekosten.`)), add),
     types.length ? h('ul', { class: 'card list' }, rows)
       : h('div', { class: 'card' }, empty('ticket', 'Nog geen tickets', 'Maak je eerste ticket. Je kiest de prijs, het aantal en wanneer de verkoop start.', h('button', { class: 'btn btn-primary', type: 'button', onclick: () => typeModal(null) }, icon('plus', 17), 'Nieuw ticket'))));
 }
@@ -529,7 +529,7 @@ function tabCodes() {
     h('div', { class: 'tab-head' }, h('div', null, h('h2', null, 'Kortingscodes'), h('p', { class: 'muted' }, 'Geef korting met een code die de koper in de shop invult.')), add),
     d.codes.length ? h('ul', { class: 'card list' }, rows)
       : h('div', { class: 'card' }, empty('tag', 'Nog geen kortingscodes', 'Maak een code voor vroegboekers, partners of je gastenlijst.', h('button', { class: 'btn btn-primary', type: 'button', onclick: () => codeModal(null) }, icon('plus', 17), 'Nieuwe code'))),
-    notice('info', h('strong', null, 'Gastenlijst of voorverkoop. '), 'Maak een verborgen ticket en een code die alleen voor dat ticket geldt. Wie de code invult, ziet het ticket. Met 100% korting is het een gastenlijst, zonder korting een besloten voorverkoop.'));
+    notice('info', h('strong', null, 'Gastenlijst of voorverkoop. '), 'Maak een verborgen ticket en een code die alleen voor dat ticket geldt. Wie de code invult, ziet het ticket. Met 100% korting is het een gastenlijst, met een kleine korting een besloten voorverkoop.'));
 }
 
 // ---------- Vragen ----------
@@ -627,7 +627,7 @@ function tabSite() {
       h('div', { class: 'link-qr' },
         h('div', { class: 'link-qr-main' },
           copyRow('Link naar je shop', url, { toast: 'Link gekopieerd', onCopy: mark, extra: h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Shop openen in een nieuw tabblad' }, icon('external', 16)) }),
-          copyRow('Voorbeeldlink', previewUrl(e), { toast: 'Voorbeeldlink gekopieerd', hint: 'Werkt ook als je event nog niet live is. Bestellingen via deze link zijn testbestellingen. Deel hem alleen met je team.' })),
+          copyRow('Voorbeeldlink', previewUrl(e), { toast: 'Voorbeeldlink gekopieerd', hint: 'Werkt ook als je event nog niet live is. Zolang het niet live staat, zijn bestellingen via deze link testbestellingen. Deel hem alleen met je team.' })),
         h('div', { class: 'qr-box' }, qrNode(url, 148),
           h('div', { class: 'row center' },
             h('button', { class: 'btn btn-sm', type: 'button', onclick: () => qrDownloadPng(url, `${e.slug}-qr.png`) }, icon('download', 15), 'PNG'),

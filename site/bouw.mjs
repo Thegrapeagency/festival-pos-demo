@@ -143,7 +143,7 @@ function kop(p) {
     <nav class="nav" aria-label="Hoofdmenu">${links.map(([h, t]) => `<a href="${h}"${nu(h)}>${t}</a>`).join('')}</nav>
     <div class="kop-acties">
       <a class="knop knop-stil" href="/dashboard/#/login">Inloggen</a>
-      <a class="knop knop-donker knop-klein" href="/dashboard/#/signup">Account maken</a>
+      <a class="knop knop-donker knop-klein" href="${p.zakelijk ? '/dashboard/?soort=zakelijk#/signup' : '/dashboard/#/signup'}">Account maken</a>
       <details class="menu"><summary aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 9h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></summary>
         <div class="menu-lijst">${links.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}<a href="/dashboard/#/login">Inloggen</a></div>
       </details>
@@ -189,6 +189,7 @@ function verwantBlok(p) {
     const rest = artikelen.filter((a) => a !== p && !lijst.includes(a));
     lijst = lijst.concat(rest.filter((a) => a.categorie === p.categorie), rest.filter((a) => a.categorie !== p.categorie)).slice(0, 3);
   }
+  if (lijst.length > 3) lijst = lijst.slice(0, lijst.length >= 6 ? 6 : 3); // geen losse kaart op een tweede rij
   if (!lijst.length) return '';
   const alleBlog = lijst.every((q) => q.soort === 'artikel');
   return `<section class="sectie sectie-lijn">
@@ -322,13 +323,14 @@ if (artikelen.length) {
   extra.push(p); perPad.set(p.pad, p);
 }
 if (hulp.length) {
-  const groepen = new Map();
+  const GROEPEN = ['Beginnen', 'Tickets en shop', 'Betalen', 'Aan de deur en daarna', 'Zakelijke events'];
+  const groepen = new Map(GROEPEN.map((g) => [g, []]));
   for (const hp of hulp.sort((a, b) => (a.volgorde || 99) - (b.volgorde || 99) || a.kop.localeCompare(b.kop))) { const g = hp.groep || 'Algemeen'; if (!groepen.has(g)) groepen.set(g, []); groepen.get(g).push(hp); }
   const laatste = hulp.map((x) => x.bijgewerkt || x.datum).sort().pop();
   const p = { pad: '/hulp/', soort: 'pagina', titel: 'Hulp bij Actigate: van account tot scannen aan de deur', kop: 'Hulp', kruimel: 'Hulp', ogslug: 'hulp',
     beschrijving: 'Stap voor stap uitleg bij Actigate: je account en eerste event, tickets en kortingscodes, de shop op je site, betalingen, scannen aan de deur en zakelijke events.',
     intro: 'Stap voor stap uitleg, van je eerste event tot scannen aan de deur.', knoppen: false, datum: laatste, uit: 'hulp/index.html',
-    body: [...groepen].map(([g, l]) => `<section class="sectie-krap"><div class="wrap"><div class="sectie-kop"><h2 class="h h2">${esc(g)}</h2></div><ul class="kaarten">${l.map(kaart).join('')}</ul></div></section>`).join('\n') };
+    body: [...groepen].filter(([, l]) => l.length).map(([g, l]) => `<section class="sectie-krap"><div class="wrap"><div class="sectie-kop"><h2 class="h h2">${esc(g)}</h2></div><ul class="kaarten">${l.map(kaart).join('')}</ul></div></section>`).join('\n') };
   extra.push(p); perPad.set(p.pad, p);
 }
 
@@ -356,11 +358,11 @@ if (artikelen.length) {
   schrijf('blog/feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="nl">\n  <title>${NAAM} blog</title>\n  <id>${SITE}/blog/</id>\n  <link href="${SITE}/blog/"/>\n  <link rel="self" href="${SITE}/blog/feed.xml"/>\n  <updated>${artikelen[0].datum}T08:00:00+01:00</updated>\n  <author><name>Redactie ${NAAM}</name></author>\n${artikelen.slice(0, 30).map((a) => `  <entry>\n    <title>${esc(a.kop)}</title>\n    <id>${SITE}${a.pad}</id>\n    <link href="${SITE}${a.pad}"/>\n    <published>${a.datum}T08:00:00+01:00</published>\n    <updated>${a.bijgewerkt || a.datum}T08:00:00+01:00</updated>\n    <summary>${esc(a.beschrijving)}</summary>\n  </entry>`).join('\n')}\n</feed>\n`);
 }
 const groep = (t, l) => (l.length ? `\n## ${t}\n\n${l.map((p) => `- [${p.kop || p.titel}](${SITE}${p.pad}): ${p.beschrijving}`).join('\n')}\n` : '');
-schrijf('llms.txt', `# ${NAAM}\n\n> ${NAAM} is een Nederlands self-service ticketplatform van The Grape Agency. Een organisator maakt gratis een account, bouwt zijn ticketshop door te chatten met een assistent, zet de shop met één regel code op zijn eigen site en scant tickets aan de deur zonder app. Geen abonnement en geen opstartkosten: de koper betaalt € 1,00 servicekosten per betaald ticket. Voor zakelijke events is er gastregistratie met uitnodigingen, badges en inchecken.\n${groep('Product', index.filter((p) => p.soort !== 'artikel' && p.soort !== 'hulp'))}${groep('Hulp', index.filter((p) => p.soort === 'hulp'))}${groep('Blog', artikelen)}`);
+schrijf('llms.txt', `# ${NAAM}\n\n> ${NAAM} is een Nederlands self-service ticketplatform van The Grape Agency. Een organisator maakt gratis een account, bouwt zijn ticketshop door te chatten met een assistent, zet de shop met twee regels code op zijn eigen site en scant tickets aan de deur zonder app. Geen abonnement en geen opstartkosten: de koper betaalt € 1,00 servicekosten per betaald ticket. Voor zakelijke events is er gastregistratie met uitnodigingen, badges en inchecken.\n${groep('Product', index.filter((p) => p.soort !== 'artikel' && p.soort !== 'hulp'))}${groep('Hulp', index.filter((p) => p.soort === 'hulp'))}${groep('Blog', artikelen)}`);
 
 if (UIT !== REPO) fs.cpSync(path.join(REPO, 'm'), path.join(UIT, 'm'), { recursive: true });
 
-const totaal = alles.reduce((s, p) => s + p.woorden, 0);
+const totaal = alles.reduce((s, p) => s + (p.woorden || 0), 0);
 console.log(`${alles.length} pagina's (${artikelen.length} artikelen, ${hulp.length} hulp), ${totaal} woorden, ${gewijzigd} bestand(en) gewijzigd${UIT !== REPO ? ' in ' + UIT : ''}.`);
 if (waarschuwingen.length) console.log(waarschuwingen.map((w) => '  let op  ' + w).join('\n'));
 if (STRENG && waarschuwingen.length) process.exit(1);

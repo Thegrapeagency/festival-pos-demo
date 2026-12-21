@@ -1,0 +1,72 @@
+<!--
+{
+  "pad": "/hulp/kortingscodes/",
+  "soort": "hulp",
+  "titel": "Kortingscodes maken voor je tickets in Actigate",
+  "kop": "Kortingscodes maken voor je tickets",
+  "beschrijving": "Maak een kortingscode met een percentage of vast bedrag, zet er een maximum en looptijd op, beperk hem tot bepaalde tickets of ontgrendel een verborgen ticket.",
+  "intro": "Na dit artikel kun je een kortingscode maken, begrenzen en delen, en weet je hoe je met een code een gastenlijst of besloten voorverkoop opzet.",
+  "groep": "Tickets en shop",
+  "volgorde": 2,
+  "datum": "2026-12-21",
+  "verwant": ["/blog/kortingscodes-evenement/", "/hulp/tickets-en-prijzen-instellen/", "/hulp/trackinglinks/"],
+  "faq": [
+    { "v": "Kan een koper twee kortingscodes tegelijk gebruiken?", "a": "Nee. Een bestelling heeft één kortingscode. Vult de koper een andere code in, dan vervangt die de eerste. Wil je twee groepen een verschillende korting geven, maak dan twee codes." },
+    { "v": "Telt een code als gebruikt wanneer de koper niet afrekent?", "a": "Een code telt mee zodra de bestelling is geplaatst. Rekent de koper niet af en verloopt de bestelling, dan komt dat gebruik weer vrij. In de lijst met codes zie je per code hoe vaak hij gebruikt is en wat het maximum is." },
+    { "v": "Betaalt de koper servicekosten bij een bestelling met korting?", "a": "Ja, zolang er iets te betalen blijft: € 1,00 per persoon op een betaald ticket. Brengt de code het totaal van de bestelling op € 0, dan zijn er geen servicekosten. Een gastenlijst met 100 procent korting kost jou en je gast dus niets." },
+    { "v": "Wat gebeurt er met bestellingen als ik een code verwijder?", "a": "De code werkt daarna niet meer voor nieuwe bestellingen. Bestellingen die de code al gebruikten, houden hun korting. Wil je een code tijdelijk stilzetten, zet dan de schakelaar Actief uit in plaats van hem te verwijderen." }
+  ]
+}
+-->
+<p>Kortingscodes maken doe je per event op het tabblad <strong>Kortingscodes</strong>. Een code geeft een percentage of een vast bedrag korting, heeft als je dat wilt een maximum en een looptijd, en kan gelden voor alle tickets of alleen voor de tickets die jij kiest.</p>
+
+<h2>Een kortingscode maken in zeven stappen</h2>
+<ol>
+<li>Open je event, ga naar het tabblad <strong>Kortingscodes</strong> en klik op <strong>Nieuwe code</strong>.</li>
+<li>Vul bij <strong>Code</strong> in wat de koper typt, bijvoorbeeld VROEG10. Een code is 2 tot 30 tekens lang en bestaat uit letters, cijfers, streepjes en underscores, zonder spaties. Hoofdletters maken niet uit.</li>
+<li>Kies bij <strong>Soort korting</strong> voor <strong>Percentage</strong> of <strong>Vast bedrag</strong> en vul bij <strong>Korting</strong> het getal in. Een percentage is een heel getal van 1 tot en met 100.</li>
+<li>Vul <strong>Maximaal aantal keer te gebruiken</strong> in. Leeg is onbeperkt. Elke bestelling met de code telt als één keer, hoeveel tickets er ook in zitten.</li>
+<li>Vul als je dat wilt <strong>Geldig vanaf</strong> en <strong>Geldig tot</strong> in.</li>
+<li>Kies bij <strong>Geldt voor</strong> tussen <strong>Alle tickets</strong> en <strong>Gekozen tickets</strong>. Bij de tweede vink je de tickets aan.</li>
+<li>Laat <strong>Actief</strong> aan staan en klik op <strong>Code toevoegen</strong>.</li>
+</ol>
+<p>Je kunt het ook aan de assistent vragen, bijvoorbeeld: "Maak een kortingscode VROEG10 voor 10% korting". Wat hij nog meer voor je regelt, staat op de pagina over <a href="/ai-assistent/">de assistent</a>.</p>
+
+<h2>Percentage of vast bedrag: zo rekent de shop</h2>
+<p>Een percentage gaat over de tickets waarvoor de code geldt. Een vast bedrag gaat één keer van de bestelling af, tot hoogstens de prijs van de tickets waarvoor de code geldt. De servicekosten blijven € 1,00 per persoon, zolang er iets te betalen is.</p>
+<div class="reken"><div class="rij"><span>2 tickets van € 19,50 (jouw prijs)</span><span>€&nbsp;39,00</span></div><div class="rij"><span>Code VROEG10, 10 procent</span><span>€&nbsp;3,90&nbsp;korting</span></div><div class="rij"><span>Servicekosten, 2 × € 1,00</span><span>€&nbsp;2,00</span></div><div class="rij totaal"><span>De koper betaalt</span><span>€&nbsp;37,10</span></div></div>
+<p>Jij ontvangt in dit voorbeeld € 35,10. De korting gaat dus van jouw deel af, niet van de servicekosten. Hoeveel korting je welke groep geeft, lees je in het artikel <a href="/blog/kortingscodes-evenement/">kortingscodes voor je evenement inzetten</a>.</p>
+
+<h2>Een verborgen ticket ontgrendelen: gastenlijst of besloten voorverkoop</h2>
+<p>Een verborgen ticket staat niet in je shop, tot iemand een code invult die voor dat ticket geldt.</p>
+<ol>
+<li>Ga naar het tabblad <strong>Tickets</strong>, maak een ticket (bijvoorbeeld Gastenlijst) en zet de schakelaar <strong>Verborgen</strong> aan. Hoe je een ticket maakt, staat in <a href="/hulp/tickets-en-prijzen-instellen/">tickets en prijzen instellen</a>.</li>
+<li>Ga terug naar <strong>Kortingscodes</strong> en maak een nieuwe code.</li>
+<li>Kies bij <strong>Geldt voor</strong> de optie <strong>Gekozen tickets</strong> en vink alleen het verborgen ticket aan.</li>
+<li>Voor een gastenlijst kies je <strong>Percentage</strong> en vul je 100 in. Voor een besloten voorverkoop tegen de gewone prijs kies je <strong>Vast bedrag</strong> en vul je 0,01 in. Een code zonder korting kun je niet opslaan, dus één cent is het minimum.</li>
+<li>Zet een maximum op de code en bij het ticket een <strong>Maximaal per bestelling</strong>, zodat één gast niet de hele lijst kan opmaken.</li>
+</ol>
+<div class="kader"><strong>Gratis is gratis</strong><span>Een bestelling die door de code op € 0 uitkomt, heeft geen servicekosten en de koper hoeft niet af te rekenen. Hij krijgt wel een ticket met een QR-code, zodat je hem aan de deur gewoon scant.</span></div>
+
+<h2>De code delen: laten typen of meegeven in de link</h2>
+<p>In de shop staat het veld <strong>Kortingscode</strong> met de knop <strong>Toepassen</strong>. Je kunt de code ook in de link zetten, dan is hij al ingevuld als de koper de shop opent. Plak daarvoor <code>&amp;code=VROEG10</code> achter je shoplink:</p>
+<pre><code>https://actigate.nl/t/?e=jouw-event&amp;code=VROEG10</code></pre>
+<p>Staat de shop op je eigen website, zet dan <code>?code=VROEG10</code> achter het adres van je eigen ticketpagina. De ingebedde shop neemt de code over. Wil je daarnaast weten welk kanaal de meeste tickets oplevert, gebruik dan <a href="/hulp/trackinglinks/">trackinglinks</a>.</p>
+
+<h2>Meldingen die de koper kan krijgen</h2>
+<div class="tabel-wrap"><table class="tabel">
+<thead><tr><th>Melding in de shop</th><th>Oorzaak</th></tr></thead>
+<tbody>
+<tr><th>Deze code klopt niet.</th><td>Typfout, of de code staat uit of is verwijderd.</td></tr>
+<tr><th>Deze code is op.</th><td>Het maximale aantal keer is bereikt.</td></tr>
+<tr><th>Deze code is nog niet geldig.</th><td>Het moment bij Geldig vanaf is nog niet aangebroken.</td></tr>
+<tr><th>Deze code is verlopen.</th><td>Het moment bij Geldig tot is voorbij.</td></tr>
+<tr><th>Deze code geldt niet voor de tickets die je nu hebt gekozen.</th><td>De code is beperkt tot andere tickets.</td></tr>
+</tbody>
+</table></div>
+
+<h2>Een code wijzigen, uitzetten of verwijderen</h2>
+<p>In de lijst zie je per code hoe vaak hij gebruikt is. Een code pas je aan door hem te openen. Met de schakelaar <strong>Actief</strong> zet je hem uit: een code die uit staat werkt niet. Bij verwijderen vraagt Actigate om bevestiging: "De code werkt daarna niet meer. Bestellingen die de code al gebruikten houden hun korting."</p>
+
+<h2>Volgende stap</h2>
+<p>Staan je tickets en codes goed, geef je shop dan je eigen uiterlijk met <a href="/hulp/huisstijl-van-je-shop/">de huisstijl van je shop</a>.</p>

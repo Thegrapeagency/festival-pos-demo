@@ -1,0 +1,109 @@
+<!--
+{
+  "pad": "/tickets-scannen/",
+  "soort": "pagina",
+  "titel": "Tickets scannen zonder app: QR-scanner in je browser",
+  "kop": "Tickets scannen zonder app",
+  "label": "Aan de deur",
+  "beschrijving": "QR-code tickets scannen op je evenement zonder app: maak een scanlink, open hem op een telefoon en scan. Met de meldingen, meer ingangen en tips voor de deur.",
+  "intro": "Bij Actigate is de scanner een webpagina. Je maakt in je dashboard een scanlink, je deurmedewerker opent hem op zijn eigen telefoon en scant met de camera de QR-code op het ticket. Geen app om te installeren en geen account voor je deurteam.",
+  "datum": "2026-12-21",
+  "tweedeknop": ["/functies/", "Bekijk alle functies"],
+  "kaart": "Tickets scannen zonder app",
+  "kaarttekst": "Scanlinks voor je deurteam, wat de meldingen betekenen, meer ingangen tegelijk en wat je doet als de camera niet werkt.",
+  "faq": [
+    { "v": "Welke app heb ik nodig om tickets te scannen?", "a": "Geen. De scanner van Actigate is een webpagina die je opent in de browser van een telefoon, bijvoorbeeld Safari of Chrome. Je hoeft niets te installeren en je deurmedewerker heeft geen account nodig: de scanlink is genoeg." },
+    { "v": "Kan ik tickets scannen zonder internet?", "a": "Nee. Elke scan wordt direct gecontroleerd en vastgelegd, en daar is een verbinding voor nodig. Valt het internet weg, dan meldt de scanner Geen verbinding en is de scan niet verwerkt. Test het bereik bij je ingang vooraf en zorg voor een hotspot als de dekking zwak is." },
+    { "v": "Kan iemand met een schermafbeelding van een ticket twee keer naar binnen?", "a": "Nee. Een QR-code is één keer geldig. Bij de tweede scan meldt de scanner Al gescand, met het tijdstip van de eerste scan erbij, ook als die bij een andere ingang was." },
+    { "v": "Hoe scan ik een duoticket of groepsticket?", "a": "Een ticket voor meer personen levert per persoon een eigen QR-code op. Bij een duoticket scan je dus twee codes. Komt de tweede persoon later, dan kan hij met de tweede code alsnog naar binnen." },
+    { "v": "Wat doe ik als een bezoeker zijn ticket niet kan vinden?", "a": "Zoek de bestelling op in je dashboard bij Bestellingen, op naam, e-mailadres, bestelnummer of ticketcode. Daar check je het ticket met de hand in, of je stuurt de ticketmail opnieuw. Bij zakelijke events zoekt je host op naam in de scanner zelf." },
+    { "v": "Kan ik een scanlink intrekken?", "a": "Ja. Je zet een scanlink uit of verwijdert hem in je dashboard. Wie de link nog op zijn telefoon heeft, kan daarna niet meer scannen. Tickets die al zijn ingecheckt, blijven ingecheckt." }
+  ],
+  "verwant": ["/hulp/tickets-scannen-aan-de-deur/", "/blog/tickets-scannen-zonder-rij/", "/hulp/badges-en-inchecken/", "/functies/"]
+}
+-->
+<section class="sectie-krap">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Zo begint een deurmedewerker met scannen</h2></div>
+    <ol class="stappen">
+      <li><h3>Jij maakt een scanlink</h3><p>Op het tabblad Scannen van je event geef je de link een naam, bijvoorbeeld Ingang noord. Er hoort een eigen QR-code bij.</p></li>
+      <li><h3>Je deelt hem met je deurteam</h3><p>Stuur de link via WhatsApp of mail, of laat je medewerker de QR-code van je scherm scannen. De link opent de scanner in de browser.</p></li>
+      <li><h3>Tik op Start scannen</h3><p>De telefoon vraagt of de pagina de camera mag gebruiken. Na toestaan zie je het camerabeeld met een kader.</p></li>
+      <li><h3>Richt op de QR-code</h3><p>Van een scherm of van papier. De uitslag staat groot in beeld, met een toon en een trilling, en bovenin loopt de teller mee: 212 van 400 binnen.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Wat de meldingen van de scanner betekenen</h2><p class="muted">Een geldige scan verdwijnt na een paar seconden, zodat je door kunt naar de volgende. Een weigering blijft langer staan, zodat je hem aan de bezoeker kunt laten zien.</p></div>
+    <div class="tabel-wrap">
+      <table class="tabel">
+        <thead><tr><th>Melding</th><th>Wat het betekent en wat je doet</th></tr></thead>
+        <tbody>
+          <tr><th>Geldig</th><td>Het ticket klopt en is nu ingecheckt. Je ziet het tickettype, de tekst "geldig op" en de naam van de koper. Eén korte toon. <strong>Doen:</strong> laat de bezoeker door.</td></tr>
+          <tr><th>Al gescand</th><td>Deze QR-code is al eerder gebruikt. Erbij staat wanneer, bijvoorbeeld "Eerder binnen om 20:14". Twee tonen. <strong>Doen:</strong> vraag of iemand anders met hetzelfde ticket binnen is. Bij twijfel beslist de organisator.</td></tr>
+          <tr><th>Ongeldig</th><td>Het ticket is ingetrokken of de bestelling is terugbetaald. Een lage toon. <strong>Doen:</strong> geen toegang op dit ticket. Verwijs naar de organisator.</td></tr>
+          <tr><th>Onbekend</th><td>De code hoort niet bij dit event. Vaak is het een ticket van een ander event of een andere QR-code. <strong>Doen:</strong> vraag naar de mail met het ticket voor dit event.</td></tr>
+          <tr><th>Geen verbinding</th><td>De scan is niet verwerkt, omdat de telefoon geen internet heeft. <strong>Doen:</strong> controleer wifi of mobiel internet en scan opnieuw.</td></tr>
+          <tr><th>Even wachten</th><td>Er zijn in korte tijd heel veel scans gedaan vanaf dezelfde internetverbinding. <strong>Doen:</strong> wacht even en scan verder. Blijft de melding komen, zet dan een van de telefoons op mobiel internet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="opties">
+      <article class="optie"><h3>Het label Testbestelling</h3><p>Staat dit label bij een scan, dan komt het ticket uit het voorbeeld van je shop. Zo'n ticket is bedoeld om te oefenen: laat er niemand op binnen.</p></article>
+      <article class="optie"><h3>Dezelfde code blijft in beeld</h3><p>Houdt de camera een QR-code een paar tellen vast, dan wordt hij niet dubbel gescand. De scanner slaat dezelfde code drie seconden over.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Meer ingangen tegelijk scannen</h2><p class="muted">Elke ingang scant met zijn eigen link en jij kijkt mee: op het tabblad Scannen en in het overzicht van je event staat hoeveel tickets er zijn ingecheckt van het totaal.</p></div>
+    <ul class="rijen">
+      <li><b>Een scanlink per ingang</b><span>Je maakt tot 25 scanlinks per event. Geef elke ingang of elke medewerker een eigen link met een eigen naam.</span></li>
+      <li><b>Alle scanners delen dezelfde stand</b><span>Een ticket dat bij ingang noord is gescand, geeft bij ingang zuid direct Al gescand. De teller op elk scherm wordt om de twintig seconden bijgewerkt.</span></li>
+      <li><b>Een link uitzetten zonder de rest te storen</b><span>Stopt een medewerker of sluit een ingang, dan zet je alleen die link uit. In je dashboard zie je per link wanneer hij het laatst is gebruikt.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sectie sectie-vlak">
+  <div class="wrap">
+    <div class="sectie-kop"><h2 class="h h2">Als de camera niet werkt: met de hand inchecken</h2><p class="muted">Een telefoon met een kapotte camera, een verfrommeld ticket of een bezoeker die zijn mail niet vindt. Er zijn drie uitwegen.</p></div>
+    <div class="opties">
+      <article class="optie"><h3>Typ de ticketcode</h3><p>Onder elke QR-code staat een code van twaalf tekens. Typ die in het veld onder het camerabeeld en tik op Controleer. Je krijgt dezelfde meldingen als bij een scan.</p><p class="noot">Werkt ook als de QR-code beschadigd is.</p></article>
+      <article class="optie"><h3>Check in vanuit het dashboard</h3><p>Zoek bij Bestellingen op naam, e-mailadres, bestelnummer of ticketcode. Open de bestelling en klik bij het ticket op Inchecken. Je kunt het inchecken daar ook ongedaan maken.</p><p class="noot">Hiervoor moet je zelf ingelogd zijn. Een scanlink geeft geen toegang tot bestellingen.</p></article>
+      <article class="optie"><h3>Geef de camera opnieuw toegang</h3><p>Heeft iemand de camera geweigerd, dan staat de toestemming bij de instellingen van de browser, achter het slotje in de adresbalk. Sta de camera toe en tik opnieuw op Start scannen.</p><p class="noot">Opent de link in een app die geen camera toelaat, open hem dan in Safari of Chrome.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn">
+  <div class="wrap wrap-smal">
+    <div class="prose">
+      <h2>Wat de scanner niet doet</h2>
+      <p>De scanner werkt alleen met internet. Er is geen offline modus en geen eigen app voor iOS of Android. Verkopen of pinnen aan de deur zit er ook niet in: wie zonder ticket komt, bestelt zolang je verkoop openstaat op zijn eigen telefoon via je shoplink en laat daarna de QR-code zien.</p>
+      <p>Zoeken op naam in de scanner is er alleen bij zakelijke events met <a href="/zakelijk/">gastregistratie</a>. Daar kan je host ook een badge printen en een gast aan de deur aanmelden; zie <a href="/hulp/badges-en-inchecken/">Badges en inchecken</a>. Bij ticketverkoop zoek je op naam in je dashboard.</p>
+      <div class="kader"><strong>Test vooraf op de telefoons van je deurteam</strong><span>Camera's, browsers en bereik verschillen per toestel en per locatie. Plaats een testbestelling via de voorbeeldlink van je shop, open de scanlink op de telefoons die je gaat gebruiken en scan het testticket bij de ingang zelf. De stappen staan in <a href="/hulp/tickets-scannen-aan-de-deur/">Tickets scannen aan de deur</a>.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sectie sectie-lijn">
+  <div class="wrap duo">
+    <div class="duo-tekst">
+      <h2 class="h h2">Tips voor een snelle deur</h2>
+      <p class="muted">De scan zelf duurt kort. De rij ontstaat bij bezoekers die hun ticket nog moeten zoeken en bij te weinig scanners op het drukste moment. Meer over het indelen van je ingang lees je in <a href="/blog/tickets-scannen-zonder-rij/">Tickets scannen zonder rij</a>.</p>
+    </div>
+    <ul class="vinkjes">
+      <li>Zet in de tekst op het ticket hoe laat de deur opengaat en welke ingang je neemt</li>
+      <li>Vraag bezoekers in de rij om hun ticket alvast te openen en het scherm helder te zetten</li>
+      <li>Geef elke ingang een eigen scanlink en zet een extra telefoon klaar voor de piek</li>
+      <li>Laad de telefoons op en neem een powerbank mee; het camerabeeld vraagt veel van de accu</li>
+      <li>Scannen er veel telefoons op dezelfde wifi, laat dan een deel op mobiel internet werken</li>
+      <li>Spreek af wie beslist bij Al gescand, zodat de rij niet stilvalt</li>
+      <li>Zet de scanlinks na afloop uit</li>
+    </ul>
+  </div>
+</section>

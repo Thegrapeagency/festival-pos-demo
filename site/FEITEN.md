@@ -11,21 +11,21 @@ Dit is de bron voor alle teksten op de marketingsite. Staat iets hier niet, cont
 
 ## Tickets verkopen
 - Een organisator maakt zelf gratis een account (organisatienaam, e-mail, wachtwoord) en kan daarna meteen beginnen.
-- **Assistent** (een AI-assistent op basis van Claude) in het dashboard. Hij kan: het overzicht en een event bekijken, een event aanmaken en wijzigen, tickets aanmaken en wijzigen (prijs, voorraad, verkoopperiode), kortingscodes aanmaken en wijzigen, de huisstijl van de shop wijzigen (kleuren) en voorstellen om de verkoop live te zetten. Live zetten gebeurt pas na een klik van de organisator op een bevestigknop. De assistent kan NIET: verwijderen, terugbetalen, betaalinstellingen wijzigen. Er is een limiet aan het aantal berichten per dag en per maand per organisatie. Alles wat de assistent doet, kan ook met de hand in het dashboard.
+- **Assistent** (een AI-assistent op basis van Claude) in het dashboard. Hij kan: het overzicht en een event bekijken, een event aanmaken en wijzigen, tickets aanmaken en wijzigen (prijs, voorraad, verkoopperiode), kortingscodes aanmaken en wijzigen, de huisstijl van de shop wijzigen (kleuren, lettertypes, afronding, lijst of kaarten, introtekst, taal) en voorstellen om de verkoop live te zetten. Live zetten gebeurt pas na een klik van de organisator op een bevestigknop. De assistent kan NIET: verwijderen, terugbetalen, betaalinstellingen wijzigen. Er is een limiet aan het aantal berichten per dag per organisatie. Alles wat de assistent doet, kan ook met de hand in het dashboard.
 - Wat je op de homepage in het invoerveld typt, staat na het aanmelden klaar voor de assistent.
 - **Events**: naam, datum en tijd (begin en eind), locatie, beschrijving, capaciteit. Meer events per organisatie; een event kan worden gearchiveerd.
 - **Tickets** (tickettypes): naam, beschrijving, prijs (€ 0 tot € 10.000), voorraad (of onbeperkt), minimum en maximum per bestelling, verkoopperiode (begin en eind, dus early bird en regulier na elkaar), aantal personen per ticket (duoticket = 2, groepsticket), verborgen ticket (alleen zichtbaar met een kortingscode die voor dat ticket geldt), btw-tarief per ticket (9%, 21% of 0%/vrijgesteld), tekst "geldig op", volgorde, aan/uit.
 - **Kortingscodes**: percentage of vast bedrag, maximaal aantal keer te gebruiken, looptijd, optioneel alleen voor bepaalde tickets.
 - **Vragen bij de bestelling**: eigen velden (tekst, keuzelijst, vinkje), verplicht of optioneel. Bijvoorbeeld dieetwensen.
 - **Huisstijl**: logo en omslagfoto uploaden, kleuren en lettertypes kiezen; de shop, de ticketpagina en de mail nemen die over. De assistent kan kleuren aanpassen.
-- **Shop**: een losse link (`actigate.nl/t/?e=<event>`) of ingebed op de eigen site met één regel code (`<div data-entree-shop="…"></div>` plus `<script async src="https://actigate.nl/embed.js"></script>`). De ingebedde shop past zijn hoogte vanzelf aan.
+- **Shop**: een losse link (`actigate.nl/t/?e=<event>`) of ingebed op de eigen site met twee regels code (`<div data-entree-shop="…"></div>` plus `<script async src="https://actigate.nl/embed.js"></script>`). De ingebedde shop past zijn hoogte vanzelf aan.
 - **Voorbeeld en testbestelling**: zolang de shop niet live staat, is hij alleen met een voorbeeldlink te openen. Bestellingen daar zijn testbestellingen: zonder betaling, wel met ticket en mail, en ze tellen nergens in mee.
-- **Koper**: bestelt zonder account, betaalt via Mollie, krijgt de tickets per mail met een QR-code en een link naar de ticketpagina. Een ticket kan worden overgedragen aan iemand anders.
+- **Koper**: bestelt zonder account, betaalt via Mollie, krijgt een mail met een link naar de ticketpagina; daar staan de tickets met QR-code. In de mail zelf staat geen QR-code en geen bijlage. Een ticket overdragen aan iemand anders doet de organisator in het dashboard, niet de koper zelf.
 - **Betalen**: twee manieren. (1) Eigen Mollie-account koppelen met een API-sleutel: het ticketgeld komt rechtstreeks bij de organisator, de betaalmethoden zijn die van zijn Mollie-account (bijvoorbeeld iDEAL, creditcard, Bancontact), Mollie rekent zelf kosten per betaling, en de servicekosten worden achteraf gefactureerd. (2) Uitbetaling via het platform: kopers betalen aan Actigate, het saldo wordt wekelijks overgemaakt naar het IBAN van de organisator. Optie 2 staat nog niet voor iedereen aan; schrijf altijd: "Of deze optie voor jou aan staat, zie je in je dashboard bij Instellingen."
 - **Bestellingen**: zoeken, filteren op status, een bestelling bekijken, de ticketmail opnieuw sturen, terugbetalen (hele bestelling), een ticket ongeldig maken of herstellen, met de hand inchecken, exporteren als CSV-bestand (te openen in Excel).
 - **Scannen**: de organisator maakt scanlinks (maximaal 25 per event) en deelt die met deurmedewerkers. De scanner werkt in de browser van een telefoon met de camera, zonder app en zonder account. Een ticket dat al gescand is, geeft een melding. Scanlinks kun je uitzetten.
 - **Cijfers**: bestellingen, omzet, verkochte tickets per dag, ingecheckt.
-- **Trackinglinks**: een link met een code per kanaal (post, mail, partner); het dashboard toont kliks en verkochte tickets per link. Een Meta Pixel koppelen aan de shop kan ook (de organisator is dan zelf verantwoordelijk voor de cookiemelding).
+- **Trackinglinks**: een link met een code per kanaal (post, mail, partner); het dashboard toont kliks, bestellingen, tickets, omzet en conversie per link (maximaal 100 links per event). Een bestelling telt alleen mee als ze in hetzelfde bezoek wordt gedaan. Een Meta Pixel koppelen aan de shop kan ook (de organisator is dan zelf verantwoordelijk voor de cookiemelding).
 - **Licht en donker**: het dashboard heeft een lichte en donkere weergave.
 
 ### Wat er (nog) niet is, dus niet beloven
@@ -36,7 +36,7 @@ Dit is de bron voor alle teksten op de marketingsite. Staat iets hier niet, cont
 - Geen abonnementen, lidmaatschappen, strippenkaarten, merchandise of donaties als losse producten.
 - Geen koppeling met TicketSwap, geen eigen doorverkoopplatform. Overdragen van een ticket kan wel.
 - Geen automatische nieuwsbrief- of marketingmails naar kopers; geen koppelingen met Mailchimp, boekhoudpakketten of CRM.
-- Geen meertalige shop: alles is Nederlands.
+- Taal: de organisator kiest per event Nederlands of Engels voor shop, ticketpagina en mails. De koper kan niet zelf wisselen. Het dashboard is Nederlands.
 - Geen termijnbetaling, geen cadeaubonnen.
 - Geen garantie op uptime, geen SLA, geen beweringen over beveiliging of certificering.
 
@@ -67,3 +67,23 @@ Dit is de bron voor alle teksten op de marketingsite. Staat iets hier niet, cont
 - Account maken: `/dashboard/#/signup` (zakelijk: `/dashboard/?soort=zakelijk#/signup`). Inloggen: `/dashboard/#/login`.
 - Dashboard met voorbeelddata, zonder account: `/dashboard/?voorbeeld=actief` (tickets) en `/dashboard/?voorbeeld=zakelijk` (gastregistratie).
 - Voorwaarden: `/voorwaarden.html`. Privacy: `/privacy.html`.
+
+## Grenzen en gedrag die uit de code blijken (december 2026)
+
+Nagekeken door de schrijvers van de site. Beschrijf het product zoals het hier staat.
+
+- Een ticket is één keer te scannen. Een weekendkaart of een reeks avonden op één ticket werkt dus niet op dag twee. De scanner controleert niet op dag of tickettype.
+- Capaciteit geldt per event en telt personen (een duoticket telt als twee). Capaciteit per dag bestaat niet; dat los je op met voorraad per ticket of een event per dag.
+- Een verkoopperiode start op een datum, niet vanzelf als een eerdere ronde is uitverkocht. De verkoop sluit niet vanzelf bij de start van het event.
+- Eigen vragen: maximaal 8, per bestelling en niet per persoon. Maximaal 20 personen per ticket en 60 per bestelling. Maximaal 25 scanlinks per event.
+- Kortingscode: een vast bedrag geldt per bestelling, het maximum aantal telt bestellingen. Een code zonder korting kan niet (minimaal 1% of € 0,01). Maakt een code de bestelling gratis, dan vervallen de servicekosten. Een code kan in de link mee (`&code=`).
+- Terugbetalen kan alleen per hele bestelling. De koper krijgt het hele bedrag terug, inclusief servicekosten, en krijgt daarover geen mail van Actigate.
+- Een overgedragen ticket blijft geldig als de oorspronkelijke bestelling wordt terugbetaald.
+- De voorbeeldlink geeft alleen testbestellingen zolang het event niet live staat. Een testticket scant als geldig, met het label Testbestelling.
+- Embed: naast de ingesloten shop bestaat een knop die de shop in een venster opent (`data-entree-button`).
+- De assistent: daglimiet per organisatie, maandbudget voor het hele platform. Noem op de site geen getallen. Bij een zakelijk event regelt hij gegevens, types en huisstijl, geen gasten, uitnodigingen, badges of tegoed.
+- Het btw-tarief per ticket is alleen een etiket in het dashboard. Er is geen btw-berekening en geen btw-overzicht.
+- Scannen: zoeken op naam, badge printen en aanmelden aan de deur bestaan alleen bij zakelijke events.
+- Zakelijk: zonder gekochte bundel maximaal 100 uitnodigingen; "Bericht aan gasten" maximaal 5 per dag per event; importeren via plakken of CSV, TXT of TSV tot 2 MB (geen Excel-bestand); tegoed verloopt niet; aanmelden aan de deur stuurt geen bevestigingsmail en kost één tegoed.
+- Uitbetaling via het platform: het saldo is de omzet min servicekosten. Er gaan geen transactiekosten van af.
+- Eigen Mollie-account: de organisator ontvangt het hele bedrag en krijgt de servicekosten achteraf gefactureerd. Die factuur wordt nog met de hand gemaakt op basis van het maandrapport.
